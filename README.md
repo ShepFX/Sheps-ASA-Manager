@@ -19,6 +19,8 @@ Run ARK: Survival Ascended servers on Windows or Linux from your browser. It is 
 
 ![The list of servers](docs/servers.webp)
 
+![Scheduled tasks](docs/schedule.webp)
+
 It works on a phone too:
 
 <p>
@@ -33,9 +35,13 @@ It works on a phone too:
 
 This is an early version. Everything above was built and tested against a stand-in for the game server, not the real one. Try it on a test server and keep a copy of any save you care about.
 
+## Download
+
+Every change to the code is built for Windows and Linux. Until the first release is out, open the newest successful run under [Actions](https://github.com/ShepFX/sheps-asa-manager/actions/workflows/build.yml), signed in to GitHub, and download **sheps-asa-manager** at the bottom of the page. The zip holds both programs. Later versions will be under [Releases](https://github.com/ShepFX/sheps-asa-manager/releases).
+
 ## Windows
 
-1. Download `sheps-asa-manager.exe` from Releases and run it. Your browser opens at `http://localhost:8470`.
+1. [Download the manager](#download) and run `sheps-asa-manager.exe`. Your browser opens at `http://localhost:8470`.
 2. Choose **Add a server**, pick a map, then **Install**. The game server is a large download.
 3. Forward the server's game port (UDP 7777 by default) on your router so people outside your network can join.
 
@@ -49,7 +55,7 @@ chmod +x sheps-asa-manager-linux
 ./sheps-asa-manager-linux
 ```
 
-`xvfb` is only needed when the machine has no display. BattlEye does not work through Proton, so leave it off.
+Run these in the folder with the [downloaded](#download) program. `xvfb` is only needed when the machine has no display. BattlEye does not work through Proton, so leave it off.
 
 To run it as a service, put the program in `/opt/sheps-asa-manager`, create a user called `ark`, copy [`deploy/sheps-asa-manager.service`](deploy/sheps-asa-manager.service) to `/etc/systemd/system/`, then run `sudo systemctl enable --now sheps-asa-manager`.
 
@@ -63,6 +69,18 @@ sheps-asa-manager -listen 0.0.0.0:8470
 
 The first visit asks you to choose a password, using the setup code printed in the log. Traffic is plain HTTP, so use a VPN or an HTTPS proxy rather than opening the port to the internet.
 
+## Stable and experimental versions
+
+Choose the version when you add a server, or later under **Server setup**. **Stable** is the normal game. **Experimental** is ARK's public test version. Players need the same version in their own game, mods may not work, and a world saved there may not open in the stable version again. The manager makes a backup before it switches.
+
+## Clusters
+
+Under **Clusters**, pick the servers to link and what players can bring with them. Players then travel from an obelisk, a supply drop or a transmitter.
+
+## Creatures from other maps
+
+In a server's **Creatures** tab, pick creatures or add them all. They appear after a restart and once the wild creatures have been replaced, which the **Admin** tab can do. ARK doesn't say which creatures load on every map, so add a few and check them in game first.
+
 ## Player map
 
 Turn it on in a server's **Map** tab and restart the server. The map then answers on its own address, such as `http://192.168.1.20:8471`, which is read only and gives no access to the manager. It only answers your local network unless you change that in **Settings**. Allow TCP port 8471 in the machine's firewall if other devices can't open it.
@@ -75,7 +93,9 @@ CurseForge requires each person to use their own API key. Get one free from the 
 
 ## Webhooks
 
-Add them under **Settings**. A Discord address gets a formatted message. Any other address gets a JSON `POST`:
+![A webhook's settings](docs/webhooks.webp)
+
+Add them under **Settings**. For Discord, copy the address from the channel's settings under **Integrations**, **Webhooks**, then press **Send a test**. A Discord address gets a formatted message. Any other address gets a JSON `POST`:
 
 ```json
 {
@@ -93,6 +113,7 @@ Add them under **Settings**. A Discord address gets a formatted message. Any oth
 
 ## Good to know
 
+- Changes to admins and the whitelist apply after the server restarts. Bans work straight away.
 - Closing the manager does not stop your game servers. They are picked up again the next time it starts.
 - Game settings are changed in the manager and written to the game when a server starts. Use **Import from game folder** to bring in files you edited by hand.
 - Everything is stored in `%LOCALAPPDATA%\ShepsASAManager` on Windows and `~/.local/share/sheps-asa-manager` on Linux. Use `-data` for another folder.
