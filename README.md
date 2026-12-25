@@ -2,6 +2,8 @@
 
 Run ARK: Survival Ascended servers on Windows or Linux from your browser. It is one small program with nothing else to install on Windows.
 
+![The live player map, with three players on The Island](docs/map.webp)
+
 - **Servers**: install, start, stop, update and watch several servers, with a live console and player list.
 - **Settings**: 130+ game settings with plain descriptions and search, plus direct editing of both INI files.
 - **Clusters**: link servers so players can travel between maps with their characters, creatures and items. Chat can be shared too.
@@ -10,6 +12,17 @@ Run ARK: Survival Ascended servers on Windows or Linux from your browser. It is 
 - **Player map**: watch where players are in any browser on your network, with zoom and one tab per server.
 - **Schedule**: restarts, updates, backups, world saves, messages, commands, dino wipes and timed boosts, with countdown warnings in chat.
 - **Safety**: backups with restore, restart after a crash, and Discord messages.
+
+![The list of servers](docs/servers.webp)
+
+It works on a phone too:
+
+<p>
+  <img src="docs/phone-overview.webp" width="24%" alt="A server's overview on a phone">
+  <img src="docs/phone-creatures.webp" width="24%" alt="Adding creatures from other maps">
+  <img src="docs/phone-settings.webp" width="24%" alt="Game settings with descriptions">
+  <img src="docs/phone-clusters.webp" width="24%" alt="Linking servers in a cluster">
+</p>
 
 ## Status
 
