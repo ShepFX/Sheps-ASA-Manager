@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/ShepFX/sheps-asa-manager/internal/download"
@@ -156,9 +157,14 @@ func (c CMD) Install(ctx context.Context, dir, branch string, validate bool, pro
 	var last string
 	for attempt := 1; ; attempt++ {
 		ok := false
+		var live atomic.Bool
+		watch, stop := context.WithCancel(ctx)
+		go c.follow(watch, 500*time.Millisecond, dir, &live, progress)
 		err := c.run(ctx, func(l string) {
 			if stage, p, isProgress := ParseProgress(l); isProgress {
-				progress(stage, p)
+				if !live.Load() {
+					progress(stage, p)
+				}
 				return
 			}
 			if strings.HasPrefix(l, "Success!") {
@@ -169,6 +175,7 @@ func (c CMD) Install(ctx context.Context, dir, branch string, validate bool, pro
 			}
 			c.Log(l)
 		}, args...)
+		stop()
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}

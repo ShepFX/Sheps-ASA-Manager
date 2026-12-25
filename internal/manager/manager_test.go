@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -178,7 +179,7 @@ func TestSpawnsOnlyForCurrentMap(t *testing.T) {
 	}
 	want := `[/script/shootergame.shootergamemode]
 ConfigAddNPCSpawnEntriesContainer=(mine)
-ConfigAddNPCSpawnEntriesContainer=(NPCSpawnEntriesContainerClassString="DinoSpawnEntriesMountain_C",NPCSpawnEntries=((AnEntryName="Added_Griffin_Character_BP_C",EntryWeight=0.02,NPCsToSpawnStrings=("Griffin_Character_BP_C")),(AnEntryName="Added_Owl_Character_BP_C",EntryWeight=0.06,NPCsToSpawnStrings=("Owl_Character_BP_C"))),NPCSpawnLimits=((NPCClassString="Griffin_Character_BP_C",MaxPercentageOfDesiredNumToAllow=0.01),(NPCClassString="Owl_Character_BP_C",MaxPercentageOfDesiredNumToAllow=0.04)))
+ConfigAddNPCSpawnEntriesContainer=(NPCSpawnEntriesContainerClassString="DinoSpawnEntriesMountain_C",NPCSpawnEntries=((AnEntryName="Added_Griffin_Character_BP_C",EntryWeight=0.02,NPCsToSpawnStrings=("/Game/PrimalEarth/Dinos/Griffin/Griffin_Character_BP.Griffin_Character_BP_C")),(AnEntryName="Added_Owl_Character_BP_C",EntryWeight=0.06,NPCsToSpawnStrings=("/Game/Extinction/Dinos/Owl/Owl_Character_BP.Owl_Character_BP_C"))),NPCSpawnLimits=((NPCClassString="/Game/PrimalEarth/Dinos/Griffin/Griffin_Character_BP.Griffin_Character_BP_C",MaxPercentageOfDesiredNumToAllow=0.01),(NPCClassString="/Game/Extinction/Dinos/Owl/Owl_Character_BP.Owl_Character_BP_C",MaxPercentageOfDesiredNumToAllow=0.04)))
 `
 	if game.String() != want {
 		t.Fatalf("got:\n%s", game)
@@ -226,5 +227,21 @@ func TestTailFollowsRecreatedLog(t *testing.T) {
 	put(t, p, "new1\nnew2\npart")
 	if got := l.read(); !reflect.DeepEqual(got, []string{"new1", "new2"}) {
 		t.Fatalf("%q", got)
+	}
+}
+
+func TestEveryOfferedCreatureHasAPath(t *testing.T) {
+	src, err := os.ReadFile("../../web/src/creatures.ts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids := regexp.MustCompile(`', '([A-Za-z_]+_Character_BP\w*)', \[`).FindAllStringSubmatch(string(src), -1)
+	if len(ids) != len(creatureFolders) {
+		t.Errorf("%d creatures offered, %d paths", len(ids), len(creatureFolders))
+	}
+	for _, id := range ids {
+		if creatureFolders[id[1]+"_C"] == "" {
+			t.Errorf("%s has no path", id[1])
+		}
 	}
 }

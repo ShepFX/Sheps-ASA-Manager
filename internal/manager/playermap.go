@@ -70,7 +70,7 @@ type positions struct {
 	players []position
 }
 
-// MapURL is where the player map answers, for the game and for people on the local network.
+// MapURL is where people on the local network open the player map.
 func (m *Manager) MapURL() string {
 	host := lanAddress()
 	if host == "" {

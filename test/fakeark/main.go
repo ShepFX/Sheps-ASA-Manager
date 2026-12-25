@@ -62,6 +62,8 @@ func main() {
 		os.Exit(1)
 	}
 	logf(`Server: "%s" has successfully started!`, find(`SessionName=(.*)`, string(ini)))
+	// The real server answers RCON a while before players can join.
+	time.AfterFunc(6*time.Second, func() { logf("Server has completed startup and is now advertising for join") })
 	save := func() {
 		dir := filepath.Join(saved, "SavedArks", world)
 		os.MkdirAll(dir, 0o755)

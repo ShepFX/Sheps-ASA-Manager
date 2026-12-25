@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -111,8 +110,10 @@ type instance struct {
 	crashes   []time.Time
 	modsDue   []int // mods updated on CurseForge since this server started
 	misses    int
-	adopted   bool   // was already running when the manager started
-	rates     string // the dynamic config the game last read
+	adopted   bool      // was already running when the manager started
+	joinable  bool      // the game's log said that players can join
+	answered  time.Time // when RCON first replied
+	rates     string    // the dynamic config the game last read
 }
 
 // View is what the browser sees.
@@ -585,6 +586,7 @@ func (i *instance) start(ctx context.Context) error {
 	i.tail.skip(0)
 	i.modsDue = nil
 	i.misses, i.adopted = 0, false
+	i.joinable, i.answered = false, time.Time{}
 	i.rates = ""
 	i.mu.Unlock()
 	if err := cmd.Start(); err != nil {
@@ -891,6 +893,9 @@ func (i *instance) loop() {
 		lines := i.tail.read()
 		i.mu.Unlock()
 		for _, l := range lines {
+			if strings.Contains(l, "now advertising for join") {
+				i.joinable = true
+			}
 			i.say("game", l)
 		}
 		if n%3 != 0 {
@@ -941,6 +946,14 @@ func (i *instance) poll(s *store.Server, st string) {
 	i.mu.Unlock()
 	i.remember(s, now)
 	if st == Starting && i.getStatus() == Starting {
+		// RCON answers a little before players can join. The log says when they can, but
+		// don't wait for it forever in case a game update changes the wording.
+		if i.answered.IsZero() {
+			i.answered = time.Now()
+		}
+		if !i.adopted && !i.joinable && time.Since(i.answered) < 2*time.Minute {
+			return
+		}
 		i.setStatus(Running)
 		i.sendPending()
 		if i.adopted {
@@ -1025,16 +1038,6 @@ func (m *Manager) hostLoop() {
 			m.hub.send(Event{"host", "", m.Host()})
 		}
 	}
-}
-
-// lanAddress is the address this machine uses to reach others. Dialling UDP sends nothing.
-func lanAddress() string {
-	c, err := net.Dial("udp4", "192.0.2.1:9")
-	if err != nil {
-		return ""
-	}
-	defer c.Close()
-	return c.LocalAddr().(*net.UDPAddr).IP.String()
 }
 
 func (m *Manager) sampleHost() {

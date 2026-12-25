@@ -37,7 +37,11 @@ It works on a phone too:
 
 ## Status
 
-This is an early version. Everything above was built and tested against a stand-in for the game server, not the real one. Try it on a test server and keep a copy of any save you care about.
+This is an early version. Try it on a test server and keep a copy of any save you care about.
+
+**Worked with a real ARK server** on Windows 11 (ARK 104.13, 25 December 2026): installing and checking the game through Steam, starting, stopping with a save and a backup, picking up a running server after the manager is reopened, restarting after a crash, chat, saving the world, replacing wild creatures, bans, including for someone offline or while the server is off, and loading the player map's mod.
+
+**Not confirmed on a real server yet**: creatures from other maps, which didn't appear in that test and have been changed since. Nothing that needs a player online has been tried: the player list and history, kicking, admins and the whitelist taking effect, and positions on the map. Neither have restoring backups, clusters, the schedule, webhooks, helpers, the experimental version, mod search, or running the real server on Linux. These were only tested with a stand-in for the game server.
 
 ## Download
 
@@ -47,7 +51,7 @@ Every change to the code is built for Windows and Linux. Until the first release
 
 1. [Download the manager](#download) and run `sheps-asa-manager.exe`. Your browser opens at `http://localhost:8470`.
 2. Choose **Add a server**, pick a map, then **Install**. The game server is a large download.
-3. Forward the server's game port (UDP 7777 by default) on your router so people outside your network can join.
+3. Forward the server's game port (UDP 7777 by default) on your router so people outside your network can join. If others on your own network can't join either, allow the same port in Windows Firewall.
 
 ## Linux
 
@@ -95,7 +99,7 @@ Under **Settings**, set a password for yourself and then add helpers. Each has a
 
 ## Creatures from other maps
 
-In a server's **Creatures** tab, pick creatures or add them all. They appear after a restart and once the wild creatures have been replaced, which the **Admin** tab can do. ARK doesn't say which creatures load on every map, so add a few and check them in game first.
+In a server's **Creatures** tab, pick creatures or add them all. They appear after a restart and once the wild creatures have been replaced, which the **Admin** tab can do. This is not confirmed on a real server yet, so add a few and check them in game first.
 
 ## Player map
 

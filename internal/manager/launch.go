@@ -273,7 +273,7 @@ func (m *Manager) render(s *store.Server) (gus, game *ini.File, err error) {
 		gus.Set("ServerSettings", "CustomDynamicConfigUrl", `"`+m.BaseURL+"/dynamic/"+s.ID+`.ini"`)
 	}
 	if s.PlayerMap {
-		gus.Set(mapSection, "WebsiteURL", `"`+m.MapURL()+`"`)
+		gus.Set(mapSection, "WebsiteURL", `"http://127.0.0.1:`+strconv.Itoa(m.Store.Settings().MapPort)+`"`)
 		gus.Set(mapSection, "ServerID", s.ID)
 		gus.Set(mapSection, "ServerSecret", s.MapSecret)
 	}
