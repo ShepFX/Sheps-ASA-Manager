@@ -17,6 +17,7 @@ export type Config = {
   id: string
   name: string
   installDir: string
+  branch: string
   map: string
   sessionName: string
   adminPassword: string
@@ -53,12 +54,14 @@ export type Server = Config & {
   error: string
   installed: boolean
   build: string
+  switchDue: boolean
   players: Player[]
   history: { t: number; cpu: number; rss: number; players: number }[]
   restartNeeded: boolean
   modsDue: number[]
   startedAt?: string
 }
+export type Branch = { name: string; build: string; note: string; updated: number }
 export type Host = {
   os: string
   cpu: number
@@ -67,7 +70,7 @@ export type Host = {
   memTotal: number
   diskFree: number
   diskTotal: number
-  latestBuild: string
+  branches: Branch[] | null
   address: string
   mapUrl: string
   mapError: string

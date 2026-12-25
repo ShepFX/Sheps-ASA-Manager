@@ -3,10 +3,11 @@ import { act, call, get, put, type Config, type Server } from '../api'
 import { flags, maps, platforms } from '../catalog'
 import { useApp } from '../state'
 import { isUp } from '../status'
+import { VersionPicker } from '../version'
 import { ask, attempt, Dialog, Field, go, Num, same, SaveBar, Secret, Section, Switch, Text } from '../ui'
 
 const keys = [
-  'name', 'installDir', 'map', 'sessionName', 'adminPassword', 'joinPassword', 'port', 'rconPort', 'maxPlayers', 'platforms', 'battlEye',
+  'name', 'installDir', 'branch', 'map', 'sessionName', 'adminPassword', 'joinPassword', 'port', 'rconPort', 'maxPlayers', 'platforms', 'battlEye',
   'event', 'altSaveDir', 'flags', 'extraArgs', 'autoStart', 'restartOnCrash', 'autoUpdate', 'warnMinutes',
   'backupOnStop', 'backupKeep', 'notify',
 ] as const
@@ -91,6 +92,10 @@ export function Setup({ server: s }: { server: Server }) {
             <Secret value={f.joinPassword} onChange={(joinPassword) => set({ joinPassword })} />
           </Field>
         </div>
+      </Section>
+
+      <Section title="Server version" note="The manager downloads the ARK server from Steam, so you never need to fetch it yourself.">
+        <VersionPicker value={f.branch} onChange={(branch) => set({ branch })} />
       </Section>
 
       <Section title="Network">

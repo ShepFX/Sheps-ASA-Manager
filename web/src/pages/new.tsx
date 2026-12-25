@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { act, get, post, type Config } from '../api'
 import { mapOf, maps } from '../catalog'
+import { VersionPicker } from '../version'
 import { attempt, Dialog, Field, go, Num, Secret, Switch, Text } from '../ui'
 
 export function NewServer({ onClose }: { onClose: () => void }) {
@@ -104,6 +105,7 @@ export function NewServer({ onClose }: { onClose: () => void }) {
             <Secret value={c.joinPassword} onChange={(v) => set({ joinPassword: v })} />
           </Field>
         </div>
+        <VersionPicker value={c.branch} onChange={(branch) => set({ branch })} />
         <Switch on={c.autoStart} onChange={(v) => set({ autoStart: v })} label="Start this server when the manager starts" />
         <footer>
           <button type="button" onClick={onClose}>

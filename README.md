@@ -4,7 +4,7 @@ Run ARK: Survival Ascended servers on Windows or Linux from your browser. It is 
 
 ![The live player map, with three players on The Island](docs/map.webp)
 
-- **Servers**: install, start, stop, update and watch several servers, with a live console.
+- **Servers**: downloads the ARK server from Steam for you, in the stable or the experimental (public test) version. Install, start, stop, update and watch several servers, with a live console.
 - **Admin panel**: message, kick, ban and promote players, set the time of day, replace wild creatures, and manage admins and the whitelist, all with buttons.
 - **Settings**: 130+ game settings with plain descriptions and search, plus direct editing of both INI files.
 - **Clusters**: link servers so players can travel between maps with their characters, creatures and items. Chat can be shared too.

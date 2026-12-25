@@ -55,7 +55,8 @@ function Chart({ label, points, format, max }: { label: string; points: { t: num
 export function Overview({ server: s }: { server: Server }) {
   const { host } = useApp()
   const cores = host?.cores ?? 1
-  const old = host?.latestBuild && s.build && host.latestBuild !== s.build
+  const latest = host?.branches?.find((b) => b.name === (s.branch || 'public'))?.build
+  const old = latest && s.build && !s.switchDue && latest !== s.build
   const mods = (s.mods ?? []).filter((m) => m.enabled).length
   const address = `${host?.address || location.hostname}:${s.port}`
   return (
@@ -83,7 +84,7 @@ export function Overview({ server: s }: { server: Server }) {
         <div>
           <dt>Game build</dt>
           <dd>
-            {s.build || 'Unknown'} {old && <em>{host!.latestBuild} is available</em>}
+            {s.build || 'Unknown'} {old && <em>{latest} is available</em>}
           </dd>
         </div>
         <div>

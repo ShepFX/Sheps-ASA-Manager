@@ -80,6 +80,7 @@ type Server struct {
 	ID             string     `json:"id"`
 	Name           string     `json:"name"`
 	InstallDir     string     `json:"installDir"`
+	Branch         string     `json:"branch"` // Steam branch; empty means the normal release
 	Map            string     `json:"map"`
 	SessionName    string     `json:"sessionName"`
 	AdminPassword  string     `json:"adminPassword"`

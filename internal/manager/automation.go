@@ -119,10 +119,10 @@ func (m *Manager) CheckUpdates(ctx context.Context) error {
 	if !installed {
 		return nil
 	}
-	build, err := steam.CMD{Dir: m.Store.Settings().SteamCMDDir, Log: func(string) {}}.LatestBuild(ctx)
+	branches, err := steam.CMD{Dir: m.Store.Settings().SteamCMDDir, Log: func(string) {}}.Branches(ctx)
 	if err == nil {
 		m.hostMu.Lock()
-		m.latestBuild = build
+		m.branches = branches
 		m.hostMu.Unlock()
 		m.hub.send(Event{"host", "", m.Host()})
 	}
@@ -130,6 +130,12 @@ func (m *Manager) CheckUpdates(ctx context.Context) error {
 		err = merr
 	}
 	for _, s := range m.Store.Servers() {
+		build := ""
+		for _, b := range branches {
+			if b.Name == branchOf(s) {
+				build = b.Build
+			}
+		}
 		m.autoUpdate(s, build)
 	}
 	return err
@@ -183,7 +189,7 @@ func (m *Manager) autoUpdate(s *store.Server, build string) {
 		return
 	}
 	have := steam.InstalledBuild(s.InstallDir)
-	game := build != "" && have != "" && have != build
+	game := build != "" && have != "" && (have != build || switchDue(s))
 	i.mu.Lock()
 	mods, players, st := len(i.modsDue) > 0, len(i.players), i.status
 	i.mu.Unlock()

@@ -1,8 +1,9 @@
 import { useEffect } from 'preact/hooks'
-import type { Server } from '../api'
+import { act, type Server } from '../api'
 import { mapOf } from '../catalog'
 import { Actions, isUp, Progress, statusText } from '../status'
-import { Link, uptime } from '../ui'
+import { attempt, Link, uptime } from '../ui'
+import { versionName } from '../version'
 import { Admin } from './admin'
 import { Backups } from './backups'
 import { Console } from './console'
@@ -52,6 +53,14 @@ export function ServerPage({ server: s, tab }: { server: Server; tab: string }) 
       </div>
       <Progress server={s} />
       {s.error && <div class="notice bad">{s.error}</div>}
+      {s.switchDue && !s.operation && (
+        <div class="notice row wrap">
+          <span>The {versionName(s.branch)} version is chosen but not installed yet. The world is backed up first.</span>
+          <button onClick={() => attempt(() => (isUp(s) ? act(s.id, 'restart', `?update=true&warn=${s.players.length ? s.warnMinutes : 0}`) : act(s.id, 'install')))}>
+            {isUp(s) ? 'Restart and switch' : 'Switch now'}
+          </button>
+        </div>
+      )}
       {why.length > 0 && !s.operation && <div class="notice">Restart the server to apply {why.join(' and ')}.</div>}
       <nav class="tabs" aria-label="Server pages">
         {Object.entries(tabs).map(([id, [name]]) => (

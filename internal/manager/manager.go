@@ -47,10 +47,10 @@ type Manager struct {
 	mu   sync.Mutex
 	inst map[string]*instance
 
-	hostMu      sync.Mutex
-	host        Host
-	latestBuild string
-	mapError    string
+	hostMu   sync.Mutex
+	host     Host
+	branches []steam.Branch
+	mapError string
 
 	accessMu sync.Mutex
 
@@ -61,17 +61,17 @@ type Manager struct {
 }
 
 type Host struct {
-	OS          string  `json:"os"`
-	CPU         float64 `json:"cpu"`
-	Cores       int     `json:"cores"`
-	MemUsed     uint64  `json:"memUsed"`
-	MemTotal    uint64  `json:"memTotal"`
-	DiskFree    uint64  `json:"diskFree"`
-	DiskTotal   uint64  `json:"diskTotal"`
-	LatestBuild string  `json:"latestBuild"`
-	Address     string  `json:"address"` // on the local network
-	MapURL      string  `json:"mapUrl"`
-	MapError    string  `json:"mapError"`
+	OS        string         `json:"os"`
+	CPU       float64        `json:"cpu"`
+	Cores     int            `json:"cores"`
+	MemUsed   uint64         `json:"memUsed"`
+	MemTotal  uint64         `json:"memTotal"`
+	DiskFree  uint64         `json:"diskFree"`
+	DiskTotal uint64         `json:"diskTotal"`
+	Branches  []steam.Branch `json:"branches"` // server versions Steam offers
+	Address   string         `json:"address"`  // on the local network
+	MapURL    string         `json:"mapUrl"`
+	MapError  string         `json:"mapError"`
 }
 
 // Operation is a long task. Each server runs one at a time.
@@ -117,6 +117,7 @@ type View struct {
 	Error         string        `json:"error"`
 	Installed     bool          `json:"installed"`
 	Build         string        `json:"build"`
+	SwitchDue     bool          `json:"switchDue"` // another version was chosen but isn't installed yet
 	Players       []rcon.Player `json:"players"`
 	History       []Sample      `json:"history"`
 	RestartNeeded bool          `json:"restartNeeded"`
@@ -184,12 +185,24 @@ func (m *Manager) View(id string) *View {
 	i.mu.Unlock()
 	v.Installed = Installed(s.InstallDir)
 	v.Build = steam.InstalledBuild(s.InstallDir)
+	v.SwitchDue = switchDue(s)
 	if v.Status == Running || v.Status == Starting {
 		v.RestartNeeded = s.LaunchHash != "" && s.LaunchHash != m.launchHash(s)
 	}
 	// Runtime bookkeeping is of no use to the browser.
 	s.PID, s.PIDCreated, s.LaunchHash = 0, 0, ""
 	return v
+}
+
+func branchOf(s *store.Server) string {
+	if s.Branch == "" {
+		return steam.Stable
+	}
+	return s.Branch
+}
+
+func switchDue(s *store.Server) bool {
+	return Installed(s.InstallDir) && steam.InstalledBuild(s.InstallDir) != "" && steam.InstalledBranch(s.InstallDir) != branchOf(s)
 }
 
 func (m *Manager) Views() []*View {
@@ -410,8 +423,15 @@ func (i *instance) install(ctx context.Context, s *store.Server, validate bool) 
 		return err
 	}
 	fresh := !Installed(s.InstallDir)
+	if switchDue(s) {
+		// Worlds may not open in an older version again, so there must be a way back.
+		i.detail("Backing up the world", -1)
+		if err := i.backup(s, "before-version-change"); err != nil && !errors.Is(err, errNoSaves) {
+			return err
+		}
+	}
 	i.detail("Contacting Steam", -1)
-	err := i.m.steam(i).Install(ctx, s.InstallDir, validate, func(stage string, p float64) {
+	err := i.m.steam(i).Install(ctx, s.InstallDir, branchOf(s), validate, func(stage string, p float64) {
 		if stage != "" {
 			stage = strings.ToUpper(stage[:1]) + stage[1:]
 		}
@@ -1023,7 +1043,7 @@ func (m *Manager) Host() Host {
 	m.hostMu.Lock()
 	defer m.hostMu.Unlock()
 	h := m.host
-	h.LatestBuild, h.MapError = m.latestBuild, m.mapError
+	h.Branches, h.MapError = m.branches, m.mapError
 	return h
 }
 

@@ -155,6 +155,8 @@ func Validate(s *store.Server, others []*store.Server) error {
 		return errors.New("Passwords can't contain spaces, quotes or question marks")
 	case strings.ContainsAny(s.SessionName+s.Name, "\r\n"):
 		return errors.New("Names must fit on one line")
+	case s.Branch != "" && !wordRE.MatchString(s.Branch):
+		return errors.New("That is not a valid server version")
 	case s.MaxPlayers < 1 || s.MaxPlayers > 255:
 		return errors.New("Player slots must be between 1 and 255")
 	case s.ClusterID != "" && !wordRE.MatchString(s.ClusterID):

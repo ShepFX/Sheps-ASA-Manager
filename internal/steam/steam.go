@@ -120,8 +120,20 @@ func ParseProgress(line string) (stage string, percent float64, ok bool) {
 	return m[1], p, err == nil
 }
 
+// installArgs names the branch only when it matters: to leave the normal one or to come back.
+func installArgs(dir, branch string, validate bool) []string {
+	args := []string{"+force_install_dir", dir, "+login", "anonymous", "+app_update", AppID}
+	if branch != Stable || InstalledBranch(dir) != Stable {
+		args = append(args, "-beta", branch)
+	}
+	if validate {
+		args = append(args, "validate")
+	}
+	return append(args, "+quit")
+}
+
 // Install downloads or updates the server in dir.
-func (c CMD) Install(ctx context.Context, dir string, validate bool, progress func(stage string, percent float64)) error {
+func (c CMD) Install(ctx context.Context, dir, branch string, validate bool, progress func(stage string, percent float64)) error {
 	mu.Lock()
 	defer mu.Unlock()
 	if err := ctx.Err(); err != nil {
@@ -138,11 +150,7 @@ func (c CMD) Install(ctx context.Context, dir string, validate bool, progress fu
 		// Valve only publishes a Windows build of the server.
 		args = append(args, "+@sSteamCmdForcePlatformType", "windows")
 	}
-	args = append(args, "+force_install_dir", dir, "+login", "anonymous", "+app_update", AppID)
-	if validate {
-		args = append(args, "validate")
-	}
-	args = append(args, "+quit")
+	args = append(args, installArgs(dir, branch, validate)...)
 
 	// The first run of a fresh SteamCMD updates itself and often fails the install.
 	var last string
@@ -191,30 +199,97 @@ func InstalledBuild(dir string) string {
 	return ""
 }
 
-var publicRE = regexp.MustCompile(`(?s)"branches"\s*\{\s*"public"\s*\{[^}]*?"buildid"\s+"(\d+)"`)
-
-func ParseLatestBuild(info string) string {
-	if m := publicRE.FindStringSubmatch(info); m != nil {
-		return m[1]
+// InstalledBranch reads which branch Steam last installed, "public" being the normal one.
+func InstalledBranch(dir string) string {
+	b, err := os.ReadFile(filepath.Join(dir, "steamapps", "appmanifest_"+AppID+".acf"))
+	if err != nil {
+		return Stable
 	}
-	return ""
+	if m := betaRE.FindSubmatch(b); m != nil && len(m[1]) > 0 {
+		return string(m[1])
+	}
+	return Stable
 }
 
-// LatestBuild asks Steam for the current public build number.
-func (c CMD) LatestBuild(ctx context.Context) (string, error) {
+var betaRE = regexp.MustCompile(`(?i)"betakey"\s+"([^"]*)"`)
+
+const (
+	Stable       = "public"
+	Experimental = "public_test_realm"
+)
+
+// Branch is one version line of the server that anyone may install.
+type Branch struct {
+	Name    string `json:"name"`
+	Build   string `json:"build"`
+	Note    string `json:"note"`
+	Updated int64  `json:"updated"`
+}
+
+var tokenRE = regexp.MustCompile(`"((?:[^"\\]|\\.)*)"|[{}]`)
+
+// ParseBranches reads the "branches" block of SteamCMD's app info. It leaves out
+// branches that need a password.
+func ParseBranches(info string) []Branch {
+	_, info, ok := strings.Cut(info, `"branches"`)
+	if !ok {
+		return nil
+	}
+	var out []Branch
+	var cur Branch
+	locked, depth, key := false, 0, ""
+	for _, t := range tokenRE.FindAllStringSubmatch(info, -1) {
+		switch {
+		case t[0] == "{":
+			depth++
+			if depth == 2 {
+				cur, locked = Branch{Name: key}, false
+			}
+			key = ""
+		case t[0] == "}":
+			if depth == 2 && !locked && cur.Build != "" {
+				out = append(out, cur)
+			}
+			depth--
+			if depth <= 0 {
+				return out
+			}
+		case key == "":
+			key = t[1]
+		default:
+			if depth == 2 {
+				switch key {
+				case "buildid":
+					cur.Build = t[1]
+				case "description":
+					cur.Note = t[1]
+				case "timeupdated":
+					cur.Updated, _ = strconv.ParseInt(t[1], 10, 64)
+				case "pwdrequired":
+					locked = t[1] == "1"
+				}
+			}
+			key = ""
+		}
+	}
+	return out
+}
+
+// Branches asks Steam which versions of the server there are.
+func (c CMD) Branches(ctx context.Context) ([]Branch, error) {
 	mu.Lock()
 	defer mu.Unlock()
 	if err := c.ensure(ctx); err != nil {
-		return "", err
+		return nil, err
 	}
 	var out strings.Builder
 	err := c.run(ctx, func(l string) { out.WriteString(l + "\n") },
 		"+login", "anonymous", "+app_info_update", "1", "+app_info_print", AppID, "+quit")
-	if b := ParseLatestBuild(out.String()); b != "" {
+	if b := ParseBranches(out.String()); len(b) > 0 {
 		return b, nil
 	}
 	if err == nil {
-		err = errors.New("Steam did not report a build number")
+		err = errors.New("Steam did not report any versions")
 	}
-	return "", err
+	return nil, err
 }

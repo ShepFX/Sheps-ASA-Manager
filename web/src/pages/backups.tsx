@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { act, call, get, post, type Backup, type Server } from '../api'
 import { ago, ask, attempt, bytes, Dialog, Empty, Section, Switch } from '../ui'
 
-const reasons: Record<string, string> = { manual: 'Made by you', stop: 'When the server stopped', scheduled: 'Scheduled', 'before-restore': 'Before a restore' }
+const reasons: Record<string, string> = { manual: 'Made by you', stop: 'When the server stopped', scheduled: 'Scheduled', 'before-restore': 'Before a restore', 'before-version-change': 'Before changing version' }
 
 export function Backups({ server: s }: { server: Server }) {
   const [list, setList] = useState<Backup[] | null>(null)
