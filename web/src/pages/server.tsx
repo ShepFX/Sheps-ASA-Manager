@@ -1,3 +1,4 @@
+import { useEffect } from 'preact/hooks'
 import type { Server } from '../api'
 import { mapOf } from '../catalog'
 import { Actions, isUp, Progress, statusText } from '../status'
@@ -30,6 +31,8 @@ const tabs = {
 export function ServerPage({ server: s, tab }: { server: Server; tab: string }) {
   const key = (tab in tabs ? tab : 'overview') as keyof typeof tabs
   const Page = tabs[key][1]
+  // On a phone the row of tabs is wider than the screen.
+  useEffect(() => document.querySelector('.tabs [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' }), [key])
   const why = [s.restartNeeded && 'your changes', s.modsDue.length > 0 && `${s.modsDue.length} mod update${s.modsDue.length > 1 ? 's' : ''}`].filter(Boolean)
   return (
     <>
