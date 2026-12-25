@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { get, post, put, type Settings } from '../api'
 import { useApp } from '../state'
-import { attempt, Field, same, SaveBar, Secret, Section, Switch, Text } from '../ui'
+import { attempt, Field, Num, same, SaveBar, Secret, Section, Switch, Text } from '../ui'
 
 function Password({ has, onDone }: { has: boolean; onDone: () => void }) {
   const [current, setCurrent] = useState('')
@@ -84,6 +84,19 @@ export function SettingsPage() {
         <button disabled={!saved.discordUrl} onClick={() => attempt(() => post('/discord/test'), 'Test message sent')}>
           Send a test message
         </button>
+      </Section>
+      <Section title="Player map" note="Turn the map on in each server's Map tab. It has its own address, so you can share it without giving access to the manager.">
+        <div class="fields">
+          <Field label="Port">
+            <Num min={1024} max={65535} value={f.mapPort} onChange={(mapPort) => set({ mapPort })} />
+          </Field>
+        </div>
+        <Switch
+          label="Let people outside your network open it"
+          help="Anyone who finds the address sees where every player is. You also need to forward the port on your router."
+          on={f.mapPublic}
+          onChange={(mapPublic) => set({ mapPublic })}
+        />
       </Section>
       <Section title="Updates">
         <button onClick={() => attempt(() => post('/updates'), 'Finished checking for updates')}>Check for game and mod updates</button>

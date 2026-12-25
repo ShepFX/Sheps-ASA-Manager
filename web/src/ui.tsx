@@ -226,6 +226,7 @@ export function Empty({ title, children }: Kids & { title: string }) {
 const paths: Record<string, string> = {
   close: 'M5 5l10 10M15 5L5 15',
   plus: 'M10 4v12M4 10h12',
+  minus: 'M4 10h12',
   up: 'M5 12l5-5 5 5',
   down: 'M5 8l5 5 5-5',
   trash: 'M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10',

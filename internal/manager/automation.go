@@ -153,6 +153,9 @@ func (m *Manager) checkMods(ctx context.Context) error {
 				ids = append(ids, mod.ID)
 			}
 		}
+		if s.PlayerMap {
+			ids = append(ids, mapMod)
+		}
 		found, err := cf.Lookup(ctx, ids)
 		if err != nil {
 			return err

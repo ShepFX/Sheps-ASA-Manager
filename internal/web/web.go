@@ -164,6 +164,8 @@ func Handler(m *manager.Manager, ui fs.FS, version, setupCode string) http.Handl
 		http.ServeFile(w, r, p)
 	}))
 
+	on("GET /api/map", func(http.ResponseWriter, *http.Request) (any, error) { return m.PlayerMaps(), nil })
+	mux.HandleFunc("GET /maps/{file}", a.guard(picture(m)))
 	on("GET /api/mods/search", func(_ http.ResponseWriter, r *http.Request) (any, error) {
 		q := r.URL.Query()
 		cat, _ := strconv.Atoi(q.Get("category"))
@@ -221,13 +223,16 @@ func Handler(m *manager.Manager, ui fs.FS, version, setupCode string) http.Handl
 
 	cross := http.NewCrossOriginProtection()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		h := w.Header()
-		h.Set("X-Frame-Options", "DENY")
-		h.Set("X-Content-Type-Options", "nosniff")
-		h.Set("Referrer-Policy", "no-referrer")
-		h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
+		secure(w.Header())
 		cross.Handler(mux).ServeHTTP(w, r)
 	})
+}
+
+func secure(h http.Header) {
+	h.Set("X-Frame-Options", "DENY")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Referrer-Policy", "no-referrer")
+	h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
 }
 
 func (a *api) login(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -355,6 +360,9 @@ func (a *api) putSettings(w http.ResponseWriter, r *http.Request) (any, error) {
 	if n.DiscordURL != "" && !strings.HasPrefix(n.DiscordURL, "https://discord.com/api/webhooks/") &&
 		!strings.HasPrefix(n.DiscordURL, "https://discordapp.com/api/webhooks/") {
 		return nil, errors.New("That is not a Discord webhook address")
+	}
+	if n.MapPort < 1024 || n.MapPort > 65535 {
+		return nil, errors.New("The player map's port must be between 1024 and 65535")
 	}
 	n.CurseForgeKey = strings.TrimSpace(n.CurseForgeKey)
 	return nil, a.m.Store.UpdateSettings(func(s *store.Settings) { *s = n })

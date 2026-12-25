@@ -50,6 +50,12 @@ type Manager struct {
 	hostMu      sync.Mutex
 	host        Host
 	latestBuild string
+	mapError    string
+
+	positionMu sync.Mutex
+	positions  map[string]positions
+	pictureMu  sync.Mutex
+	pictureBad map[string]time.Time
 }
 
 type Host struct {
@@ -62,6 +68,8 @@ type Host struct {
 	DiskTotal   uint64  `json:"diskTotal"`
 	LatestBuild string  `json:"latestBuild"`
 	Address     string  `json:"address"` // on the local network
+	MapURL      string  `json:"mapUrl"`
+	MapError    string  `json:"mapError"`
 }
 
 // Operation is a long task. Each server runs one at a time.
@@ -95,7 +103,7 @@ type instance struct {
 	crashes   []time.Time
 	modsDue   []int // mods updated on CurseForge since this server started
 	misses    int
-	adopted   bool // was already running when the manager started
+	adopted   bool   // was already running when the manager started
 	rates     string // the dynamic config the game last read
 }
 
@@ -114,7 +122,7 @@ type View struct {
 }
 
 func New(ctx context.Context, st *store.Store, baseURL string) *Manager {
-	m := &Manager{Store: st, BaseURL: baseURL, ctx: ctx, inst: map[string]*instance{}, hub: hub{subs: map[chan Event]bool{}}}
+	m := &Manager{Store: st, BaseURL: baseURL, ctx: ctx, inst: map[string]*instance{}, positions: map[string]positions{}, pictureBad: map[string]time.Time{}, hub: hub{subs: map[chan Event]bool{}}}
 	m.host.OS = runtime.GOOS
 	for _, s := range st.Servers() {
 		m.add(s)
@@ -308,6 +316,9 @@ func (m *Manager) Defaults() *store.Server {
 }
 
 func (m *Manager) Create(s *store.Server) error {
+	if s.PlayerMap {
+		s.MapSecret = store.NewID() + store.NewID()
+	}
 	if err := Validate(s, m.Store.Servers()); err != nil {
 		return err
 	}
@@ -339,6 +350,9 @@ func (m *Manager) Update(id string, change func(*store.Server) error) error {
 		s.ID, s.PID, s.PIDCreated, s.StartedAt, s.LaunchHash = id, pid, created, started, hash
 		if s.InstallDir != old.InstallDir && st != Stopped && st != Crashed {
 			return errors.New("Stop the server before changing its install folder")
+		}
+		if s.PlayerMap && s.MapSecret == "" {
+			s.MapSecret = store.NewID() + store.NewID()
 		}
 		return Validate(s, others)
 	})
@@ -984,7 +998,7 @@ func lanAddress() string {
 }
 
 func (m *Manager) sampleHost() {
-	h := Host{OS: runtime.GOOS, Cores: runtime.NumCPU(), Address: lanAddress()}
+	h := Host{OS: runtime.GOOS, Cores: runtime.NumCPU(), Address: lanAddress(), MapURL: m.MapURL()}
 	if c, err := cpu.Percent(0, false); err == nil && len(c) > 0 {
 		h.CPU = c[0]
 	}
@@ -1007,8 +1021,18 @@ func (m *Manager) Host() Host {
 	m.hostMu.Lock()
 	defer m.hostMu.Unlock()
 	h := m.host
-	h.LatestBuild = m.latestBuild
+	h.LatestBuild, h.MapError = m.latestBuild, m.mapError
 	return h
+}
+
+// SetMapError records why the player map can't be opened, or clears it.
+func (m *Manager) SetMapError(err error) {
+	m.hostMu.Lock()
+	defer m.hostMu.Unlock()
+	m.mapError = ""
+	if err != nil {
+		m.mapError = err.Error()
+	}
 }
 
 func (m *Manager) CurseForge() curseforge.Client {

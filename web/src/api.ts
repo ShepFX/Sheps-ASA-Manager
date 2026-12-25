@@ -44,6 +44,7 @@ export type Config = {
   backupOnStop: boolean
   backupKeep: number
   notify: Notify
+  playerMap: boolean
 }
 export type Status = 'stopped' | 'starting' | 'running' | 'stopping' | 'crashed'
 export type Server = Config & {
@@ -68,6 +69,8 @@ export type Host = {
   diskTotal: number
   latestBuild: string
   address: string
+  mapUrl: string
+  mapError: string
 }
 export type Line = { n: number; time: string; source: string; text: string }
 export type Entry = { section: string; key: string; value: string }
@@ -85,6 +88,15 @@ export type CFMod = {
   size: number
   screenshots: string[]
 }
+export type MapView = {
+  id: string
+  name: string
+  map: string
+  running: boolean
+  age: number
+  layers: { name: string; picture: string }[]
+  players: { name: string; layer: number; x: number; y: number; lat: number; lon: number }[]
+}
 export type Settings = {
   serversDir: string
   backupDir: string
@@ -95,6 +107,8 @@ export type Settings = {
   wineD3D: boolean
   curseforgeKey: string
   discordUrl: string
+  mapPort: number
+  mapPublic: boolean
   hasPassword: boolean
 }
 

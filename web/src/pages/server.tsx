@@ -6,6 +6,7 @@ import { Backups } from './backups'
 import { Console } from './console'
 import { MapTile } from './home'
 import { Creatures } from './creatures'
+import { MapTab } from './map'
 import { Mods } from './mods'
 import { Overview } from './overview'
 import { Players } from './players'
@@ -17,6 +18,7 @@ const tabs = {
   overview: ['Overview', Overview],
   console: ['Console', Console],
   players: ['Players', Players],
+  map: ['Map', MapTab],
   mods: ['Mods', Mods],
   creatures: ['Creatures', Creatures],
   rules: ['Game settings', Rules],

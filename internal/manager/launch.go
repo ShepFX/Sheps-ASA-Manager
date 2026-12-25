@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -108,6 +109,9 @@ func BuildArgs(s *store.Server, clusterRoot string) []string {
 		default:
 			active = append(active, strconv.Itoa(m.ID))
 		}
+	}
+	if s.PlayerMap && !slices.Contains(active, strconv.Itoa(mapMod)) {
+		active = append(active, strconv.Itoa(mapMod))
 	}
 	if len(active) > 0 {
 		args = append(args, "-mods="+strings.Join(active, ","))
@@ -265,6 +269,11 @@ func (m *Manager) render(s *store.Server) (gus, game *ini.File, err error) {
 	}
 	if hasBoosts(s) {
 		gus.Set("ServerSettings", "CustomDynamicConfigUrl", `"`+m.BaseURL+"/dynamic/"+s.ID+`.ini"`)
+	}
+	if s.PlayerMap {
+		gus.Set(mapSection, "WebsiteURL", `"`+m.MapURL()+`"`)
+		gus.Set(mapSection, "ServerID", s.ID)
+		gus.Set(mapSection, "ServerSecret", s.MapSecret)
 	}
 	for _, l := range spawnLines(s) {
 		game.Add(gameMode, "ConfigAddNPCSpawnEntriesContainer", l)

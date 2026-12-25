@@ -86,6 +86,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	go web.ServeMap(ctx, m, ui)
 	srv := &http.Server{Handler: web.Handler(m, ui, version, code), ReadHeaderTimeout: 10 * time.Second,
 		BaseContext: func(net.Listener) context.Context { return ctx }}
 	url := fmt.Sprintf("http://localhost:%d", addr.Port)

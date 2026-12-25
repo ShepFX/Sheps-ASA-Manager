@@ -7,6 +7,7 @@ Run ARK: Survival Ascended servers on Windows or Linux from your browser. It is 
 - **Clusters**: link servers so players can travel between maps with their characters, creatures and items. Chat can be shared too.
 - **Mods**: search CurseForge or paste mod IDs, set the load order, and restart when a mod updates.
 - **Creatures**: add creatures from other maps to a map, one at a time or all at once.
+- **Player map**: watch where players are in any browser on your network, with zoom and one tab per server.
 - **Schedule**: restarts, updates, backups, world saves, messages, commands, dino wipes and timed boosts, with countdown warnings in chat.
 - **Safety**: backups with restore, restart after a crash, and Discord messages.
 
@@ -43,6 +44,12 @@ sheps-asa-manager -listen 0.0.0.0:8470
 ```
 
 The first visit asks you to choose a password, using the setup code printed in the log. Traffic is plain HTTP, so use a VPN or an HTTPS proxy rather than opening the port to the internet.
+
+## Player map
+
+Turn it on in a server's **Map** tab and restart the server. The map then answers on its own address, such as `http://192.168.1.20:8471`, which is read only and gives no access to the manager. It only answers your local network unless you change that in **Settings**. Allow TCP port 8471 in the machine's firewall if other devices can't open it.
+
+The game can't report positions by itself, so this loads the free [ASA Companion Tracker](https://www.curseforge.com/ark-survival-ascended/mods/asa-companion-tracker) mod by its CurseForge ID, and the manager receives what it sends. Players download the mod when they join. The map pictures are Studio Wildcard's artwork; the manager downloads the ones you view from the [mod's repository](https://github.com/Shinygati/ASA-Companion-Tracker) instead of including them.
 
 ## Mod search
 

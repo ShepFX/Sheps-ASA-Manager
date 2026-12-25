@@ -23,6 +23,8 @@ type Settings struct {
 	WineD3D       bool   `json:"wineD3D"`       // Linux: draw with OpenGL instead of Vulkan
 	CurseForgeKey string `json:"curseforgeKey"`
 	DiscordURL    string `json:"discordUrl"`
+	MapPort       int    `json:"mapPort"`   // the player map has its own port, so it can be shared without the manager
+	MapPublic     bool   `json:"mapPublic"` // answer addresses outside private networks too
 	PasswordHash  string `json:"passwordHash,omitempty"`
 	SessionSecret string `json:"sessionSecret,omitempty"`
 }
@@ -105,6 +107,8 @@ type Server struct {
 	BackupOnStop   bool       `json:"backupOnStop"`
 	BackupKeep     int        `json:"backupKeep"`
 	Notify         Notify     `json:"notify"`
+	PlayerMap      bool       `json:"playerMap"`
+	MapSecret      string     `json:"mapSecret,omitempty"` // proves that a position report comes from this server
 
 	// Kept across manager restarts so a running server can be picked up again.
 	PID        int       `json:"pid,omitempty"`
@@ -154,6 +158,9 @@ func Open(dir string) (*Store, error) {
 	def(&st.ClusterDir, filepath.Join(dir, "clusters"))
 	def(&st.SteamCMDDir, filepath.Join(dir, "steamcmd"))
 	def(&st.ProtonVersion, "GE-Proton10-34")
+	if st.MapPort == 0 {
+		st.MapPort = 8471
+	}
 	def(&st.SessionSecret, NewID()+NewID()+NewID()+NewID())
 	return s, s.save()
 }

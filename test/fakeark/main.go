@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"io"
+	"math"
 	"net"
 	"net/http"
 	"os"
@@ -106,12 +107,40 @@ func main() {
 		}
 		return "Server received, But no response!!"
 	}
+	if site := find(`WebsiteURL="?([^"\r\n]*)`, string(ini)); site != "" && strings.Contains(args, "1878739") {
+		go report(site+"/api/mod?server="+find(`ServerID=(.*)`, string(ini)), find(`ServerSecret=(.*)`, string(ini)), world, saved)
+	}
 	for {
 		c, err := ln.Accept()
 		if err != nil {
 			return
 		}
 		go serve(c, password, run)
+	}
+}
+
+// report walks the online players around the map, in the way the tracker mod posts them.
+func report(url, secret, world, saved string) {
+	post := func(text string) {
+		res, err := http.Post(url, "text/plain", strings.NewReader("K|"+secret+"~"+text))
+		if err != nil {
+			logf("Map report failed: %v", err)
+			return
+		}
+		b, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		logf("Map report %s: %s", res.Status, b)
+	}
+	post("Q|1~")
+	for n := 0; ; n++ {
+		text := "V|1|" + world + "~"
+		b, _ := os.ReadFile(filepath.Join(saved, "players.txt"))
+		for i, id := range regexp.MustCompile(`[0-9a-f]{32}`).FindAllString(string(b), -1) {
+			a := float64(n)/40 + float64(i)*2.1
+			text += fmt.Sprintf("P|%s|123456|X=%.1f Y=%.1f Z=5000.0~", id, 180000*math.Cos(a), 150000*math.Sin(a))
+		}
+		post(text)
+		time.Sleep(3 * time.Second)
 	}
 }
 
