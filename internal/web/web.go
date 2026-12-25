@@ -90,11 +90,15 @@ func Handler(m *manager.Manager, ui fs.FS, version, setupCode string) http.Handl
 	mux.HandleFunc("GET /api/events", a.guard(a.events))
 	on("GET /api/settings", a.getSettings)
 	on("PUT /api/settings", a.putSettings)
-	on("POST /api/discord/test", func(http.ResponseWriter, *http.Request) (any, error) {
-		if m.Store.Settings().DiscordURL == "" {
-			return nil, errors.New("Save a webhook address first")
+	on("POST /api/webhooks/test", func(w http.ResponseWriter, r *http.Request) (any, error) {
+		var hook store.Webhook
+		if err := body(w, r, &hook); err != nil {
+			return nil, err
 		}
-		return nil, m.Discord("Test message", "Shep's ASA Manager can post here.", 0x5B9BD5)
+		if err := manager.CheckWebhook(&hook); err != nil {
+			return nil, err
+		}
+		return nil, m.TestWebhook(r.Context(), hook)
 	})
 	on("POST /api/updates", func(_ http.ResponseWriter, r *http.Request) (any, error) {
 		return nil, m.CheckUpdates(r.Context())
@@ -353,6 +357,7 @@ func (a *api) getSettings(http.ResponseWriter, *http.Request) (any, error) {
 func (a *api) putSettings(w http.ResponseWriter, r *http.Request) (any, error) {
 	cur := a.m.Store.Settings()
 	n := cur
+	n.Webhooks = nil // decoding into the old list would mix the two
 	if err := body(w, r, &n); err != nil {
 		return nil, err
 	}
@@ -370,10 +375,15 @@ func (a *api) putSettings(w http.ResponseWriter, r *http.Request) (any, error) {
 	if !proton.ValidVersion(n.ProtonVersion) {
 		return nil, errors.New("The Proton version must look like GE-Proton10-34")
 	}
-	if n.DiscordURL != "" && !strings.HasPrefix(n.DiscordURL, "https://discord.com/api/webhooks/") &&
-		!strings.HasPrefix(n.DiscordURL, "https://discordapp.com/api/webhooks/") {
-		return nil, errors.New("That is not a Discord webhook address")
+	if n.Webhooks == nil {
+		n.Webhooks = cur.Webhooks
 	}
+	for i := range n.Webhooks {
+		if err := manager.CheckWebhook(&n.Webhooks[i]); err != nil {
+			return nil, err
+		}
+	}
+	n.DiscordURL = ""
 	if n.MapPort < 1024 || n.MapPort > 65535 {
 		return nil, errors.New("The player map's port must be between 1024 and 65535")
 	}

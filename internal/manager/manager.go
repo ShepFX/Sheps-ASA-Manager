@@ -42,6 +42,7 @@ type Manager struct {
 	// BaseURL is where a game on this machine can reach the manager.
 	BaseURL string
 	hub     hub
+	hooks   chan delivery
 
 	ctx  context.Context
 	mu   sync.Mutex
@@ -125,12 +126,13 @@ type View struct {
 }
 
 func New(ctx context.Context, st *store.Store, baseURL string) *Manager {
-	m := &Manager{Store: st, BaseURL: baseURL, ctx: ctx, inst: map[string]*instance{}, positions: map[string]positions{}, pictureBad: map[string]time.Time{}, hub: hub{subs: map[chan Event]bool{}}}
+	m := &Manager{Store: st, BaseURL: baseURL, ctx: ctx, hooks: make(chan delivery, 200), inst: map[string]*instance{}, positions: map[string]positions{}, pictureBad: map[string]time.Time{}, hub: hub{subs: map[chan Event]bool{}}}
 	m.host.OS = runtime.GOOS
 	for _, s := range st.Servers() {
 		m.add(s)
 	}
 	m.sampleHost()
+	go m.hookLoop()
 	go m.hostLoop()
 	go m.scheduleLoop()
 	go m.updateLoop()
@@ -326,7 +328,6 @@ func (m *Manager) Defaults() *store.Server {
 		Map: "TheIsland_WP", AdminPassword: store.NewID(), Port: port, RCONPort: rport, MaxPlayers: 20,
 		Platforms: []string{"ALL"}, Flags: []string{"servergamelog"}, Mods: []store.Mod{}, Schedules: []store.Schedule{},
 		RestartOnCrash: true, AutoUpdate: "off", WarnMinutes: 5, BackupOnStop: true, BackupKeep: 20,
-		Notify: store.Notify{Start: true, Stop: true, Crash: true, Update: true},
 	}
 }
 
@@ -422,7 +423,7 @@ func (i *instance) install(ctx context.Context, s *store.Server, validate bool) 
 	if err := i.prerequisites(ctx); err != nil {
 		return err
 	}
-	fresh := !Installed(s.InstallDir)
+	fresh, before := !Installed(s.InstallDir), steam.InstalledBuild(s.InstallDir)
 	if switchDue(s) {
 		// Worlds may not open in an older version again, so there must be a way back.
 		i.detail("Backing up the world", -1)
@@ -449,7 +450,11 @@ func (i *instance) install(ctx context.Context, s *store.Server, validate bool) 
 	if fresh {
 		i.say("manager", "Server installed")
 	} else {
-		i.say("manager", "Server is up to date, build "+steam.InstalledBuild(s.InstallDir))
+		build := steam.InstalledBuild(s.InstallDir)
+		i.say("manager", "Server is up to date, build "+build)
+		if build != before {
+			i.emit("update", "", "Build "+build)
+		}
 	}
 	return nil
 }
@@ -605,6 +610,7 @@ func (m *Manager) Console(id, cmd string) error {
 		return err
 	}
 	i.say("rcon", "> "+cmd)
+	i.adminEvent(cmd)
 	for _, l := range strings.Split(out, "\n") {
 		if l = strings.TrimSpace(l); l != "" {
 			i.say("rcon", l)
@@ -692,9 +698,7 @@ func (i *instance) stop(ctx context.Context, minutes int, what string) error {
 	}
 	i.stopped(s, Stopped)
 	i.say("manager", "Server stopped")
-	if s.Notify.Stop {
-		i.notify("stopped", 0x8A9099, "")
-	}
+	i.emit("stop", "", "")
 	if s.BackupOnStop {
 		i.detail("Backing up", -1)
 		if err := i.backup(s, "stop"); err != nil && !errors.Is(err, errNoSaves) {
@@ -773,8 +777,6 @@ func (m *Manager) Restart(id string, minutes int, update bool) error {
 					return err
 				}
 				i.say("manager", "Update failed, starting the current version: "+err.Error())
-			} else if s.Notify.Update {
-				i.notify("updated", 0x5B9BD5, "Build "+steam.InstalledBuild(s.InstallDir))
 			}
 		}
 		return i.start(ctx)
@@ -794,15 +796,20 @@ func (m *Manager) Kill(id string) error {
 	i.kill(s)
 	i.stopped(s, Stopped)
 	i.say("manager", "Server closed by force")
+	i.emit("stop", "", "Closed by force")
 	return nil
 }
 
 func (i *instance) backup(s *store.Server, reason string) error {
 	name, err := i.m.createBackup(s, reason)
 	if err != nil {
+		if !errors.Is(err, errNoSaves) {
+			i.emit("backup-failed", "", err.Error())
+		}
 		return err
 	}
 	i.say("manager", "Backup created: "+name)
+	i.emit("backup", "", name)
 	return nil
 }
 
@@ -884,8 +891,8 @@ func (i *instance) loop() {
 		if st == Starting || n%9 == 0 {
 			i.poll(s, st)
 		}
-		if n%3 == 0 && st == Running && s.ClusterID != "" && s.ChatRelay {
-			i.relayChat(s)
+		if n%3 == 0 && st == Running && (relays(s) || len(i.m.wantsEvent(s.ID, "chat")) > 0) {
+			i.readChat(s)
 		}
 		if n%9 == 0 {
 			stats := i.meter.Read(ps)
@@ -921,22 +928,16 @@ func (i *instance) poll(s *store.Server, st string) {
 			return
 		}
 		i.say("manager", "Server is ready for players")
-		if s.Notify.Start {
-			i.notify("online", 0x4CAF7D, s.Map)
-		}
+		i.emit("start", "", "")
 		return
 	}
 	for _, p := range diff(now, before) {
 		i.say("manager", p.Name+" joined")
-		if s.Notify.Players {
-			i.notify(p.Name+" joined", 0x4CAF7D, "")
-		}
+		i.emit("join", p.Name, "")
 	}
 	for _, p := range diff(before, now) {
 		i.say("manager", p.Name+" left")
-		if s.Notify.Players {
-			i.notify(p.Name+" left", 0x8A9099, "")
-		}
+		i.emit("leave", p.Name, "")
 	}
 }
 
@@ -974,9 +975,7 @@ func (i *instance) crashed(s *store.Server, was string) {
 	count := len(i.crashes)
 	i.mu.Unlock()
 	i.m.Push(i.id)
-	if s.Notify.Crash {
-		i.notify("crashed", 0xD9534F, what)
-	}
+	i.emit("crash", "", what)
 	if !s.RestartOnCrash {
 		return
 	}

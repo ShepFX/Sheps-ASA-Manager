@@ -14,19 +14,20 @@ import (
 )
 
 type Settings struct {
-	ServersDir    string `json:"serversDir"`
-	BackupDir     string `json:"backupDir"`
-	ClusterDir    string `json:"clusterDir"`
-	SteamCMDDir   string `json:"steamcmdDir"`
-	ProtonVersion string `json:"protonVersion"` // Linux: GE-Proton release tag
-	ProtonPath    string `json:"protonPath"`    // Linux: use this proton script instead
-	WineD3D       bool   `json:"wineD3D"`       // Linux: draw with OpenGL instead of Vulkan
-	CurseForgeKey string `json:"curseforgeKey"`
-	DiscordURL    string `json:"discordUrl"`
-	MapPort       int    `json:"mapPort"`   // the player map has its own port, so it can be shared without the manager
-	MapPublic     bool   `json:"mapPublic"` // answer addresses outside private networks too
-	PasswordHash  string `json:"passwordHash,omitempty"`
-	SessionSecret string `json:"sessionSecret,omitempty"`
+	ServersDir    string    `json:"serversDir"`
+	BackupDir     string    `json:"backupDir"`
+	ClusterDir    string    `json:"clusterDir"`
+	SteamCMDDir   string    `json:"steamcmdDir"`
+	ProtonVersion string    `json:"protonVersion"` // Linux: GE-Proton release tag
+	ProtonPath    string    `json:"protonPath"`    // Linux: use this proton script instead
+	WineD3D       bool      `json:"wineD3D"`       // Linux: draw with OpenGL instead of Vulkan
+	CurseForgeKey string    `json:"curseforgeKey"`
+	Webhooks      []Webhook `json:"webhooks"`
+	DiscordURL    string    `json:"discordUrl,omitempty"` // from before there were several webhooks
+	MapPort       int       `json:"mapPort"`              // the player map has its own port, so it can be shared without the manager
+	MapPublic     bool      `json:"mapPublic"`            // answer addresses outside private networks too
+	PasswordHash  string    `json:"passwordHash,omitempty"`
+	SessionSecret string    `json:"sessionSecret,omitempty"`
 }
 
 // Mod holds only what the user chose. CurseForge's terms forbid storing what its API
@@ -68,12 +69,14 @@ type Spawn struct {
 	Rarity   string   `json:"rarity"` // rare, normal, common
 }
 
-type Notify struct {
-	Start   bool `json:"start"`
-	Stop    bool `json:"stop"`
-	Crash   bool `json:"crash"`
-	Update  bool `json:"update"`
-	Players bool `json:"players"`
+// Webhook is a web address that is told when something happens.
+type Webhook struct {
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`
+	URL     string   `json:"url"`
+	Enabled bool     `json:"enabled"`
+	Events  []string `json:"events"`
+	Servers []string `json:"servers"` // server IDs; empty means every server
 }
 
 type Server struct {
@@ -107,7 +110,6 @@ type Server struct {
 	WarnMinutes    int        `json:"warnMinutes"`
 	BackupOnStop   bool       `json:"backupOnStop"`
 	BackupKeep     int        `json:"backupKeep"`
-	Notify         Notify     `json:"notify"`
 	PlayerMap      bool       `json:"playerMap"`
 	MapSecret      string     `json:"mapSecret,omitempty"` // proves that a position report comes from this server
 
@@ -162,6 +164,11 @@ func Open(dir string) (*Store, error) {
 	if st.MapPort == 0 {
 		st.MapPort = 8471
 	}
+	if st.DiscordURL != "" {
+		st.Webhooks = append(st.Webhooks, Webhook{ID: NewID(), Name: "Discord", URL: st.DiscordURL, Enabled: true,
+			Events: []string{"start", "stop", "crash", "update"}})
+		st.DiscordURL = ""
+	}
 	def(&st.SessionSecret, NewID()+NewID()+NewID()+NewID())
 	return s, s.save()
 }
@@ -188,7 +195,13 @@ func NewID() string {
 func (s *Store) Settings() Settings {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.d.Settings
+	out := s.d.Settings
+	out.Webhooks = make([]Webhook, len(s.d.Settings.Webhooks))
+	for i, w := range s.d.Settings.Webhooks {
+		w.Events, w.Servers = append([]string{}, w.Events...), append([]string{}, w.Servers...)
+		out.Webhooks[i] = w
+	}
+	return out
 }
 
 func (s *Store) UpdateSettings(fn func(*Settings)) error {

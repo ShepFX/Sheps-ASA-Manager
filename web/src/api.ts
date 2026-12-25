@@ -12,7 +12,6 @@ export type Schedule = {
 }
 export type Boost = { id: string; enabled: boolean; startDay: number; startTime: string; endDay: number; endTime: string; rates: Record<string, number> }
 export type Spawn = { map: string; creature: string; areas: string[]; rarity: 'rare' | 'normal' | 'common' }
-export type Notify = { start: boolean; stop: boolean; crash: boolean; update: boolean; players: boolean }
 export type Config = {
   id: string
   name: string
@@ -44,7 +43,6 @@ export type Config = {
   warnMinutes: number
   backupOnStop: boolean
   backupKeep: number
-  notify: Notify
   playerMap: boolean
 }
 export type Status = 'stopped' | 'starting' | 'running' | 'stopping' | 'crashed'
@@ -100,6 +98,7 @@ export type MapView = {
   layers: { name: string; picture: string }[]
   players: { name: string; layer: number; x: number; y: number; lat: number; lon: number }[]
 }
+export type Webhook = { id: string; name: string; url: string; enabled: boolean; events: string[]; servers: string[] }
 export type Settings = {
   serversDir: string
   backupDir: string
@@ -109,7 +108,7 @@ export type Settings = {
   protonPath: string
   wineD3D: boolean
   curseforgeKey: string
-  discordUrl: string
+  webhooks: Webhook[]
   mapPort: number
   mapPublic: boolean
   hasPassword: boolean

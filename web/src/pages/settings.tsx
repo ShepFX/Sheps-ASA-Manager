@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { get, post, put, type Settings } from '../api'
 import { useApp } from '../state'
+import { Webhooks } from '../webhooks'
 import { attempt, Field, Num, same, SaveBar, Secret, Section, Switch, Text } from '../ui'
 
 function Password({ has, onDone }: { has: boolean; onDone: () => void }) {
@@ -42,7 +43,7 @@ function Password({ has, onDone }: { has: boolean; onDone: () => void }) {
 }
 
 export function SettingsPage() {
-  const { host } = useApp()
+  const { host, servers } = useApp()
   const [saved, setSaved] = useState<Settings | null>(null)
   const [f, setF] = useState<Settings | null>(null)
   const [theme, setTheme] = useState(localStorage.getItem('theme') ?? '')
@@ -77,14 +78,7 @@ export function SettingsPage() {
           <Secret value={f.curseforgeKey} onChange={(curseforgeKey) => set({ curseforgeKey })} />
         </Field>
       </Section>
-      <Section title="Discord">
-        <Field label="Webhook address" wide help="In Discord: channel settings, Integrations, Webhooks. Choose what to post in each server's setup.">
-          <Secret value={f.discordUrl} onChange={(discordUrl) => set({ discordUrl })} />
-        </Field>
-        <button disabled={!saved.discordUrl} onClick={() => attempt(() => post('/discord/test'), 'Test message sent')}>
-          Send a test message
-        </button>
-      </Section>
+      <Webhooks list={f.webhooks} servers={servers ?? []} onChange={(webhooks) => set({ webhooks })} />
       <Section title="Player map" note="Turn the map on in each server's Map tab. It has its own address, so you can share it without giving access to the manager.">
         <div class="fields">
           <Field label="Port">

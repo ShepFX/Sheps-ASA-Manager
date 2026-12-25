@@ -12,7 +12,8 @@ Run ARK: Survival Ascended servers on Windows or Linux from your browser. It is 
 - **Creatures**: add creatures from other maps to a map, one at a time or all at once.
 - **Player map**: watch where players are in any browser on your network, with zoom and one tab per server.
 - **Schedule**: restarts, updates, backups, world saves, messages, commands, dino wipes and timed boosts, with countdown warnings in chat.
-- **Safety**: backups with restore, restart after a crash, and Discord messages.
+- **Safety**: backups with restore, and restart after a crash.
+- **Webhooks**: tell Discord, or any other web address, when a server starts, stops, crashes or updates, when players join, leave or chat, and more. Each webhook picks its own events and servers.
 
 ![The admin panel](docs/admin.webp)
 
@@ -71,6 +72,24 @@ The game can't report positions by itself, so this loads the free [ASA Companion
 ## Mod search
 
 CurseForge requires each person to use their own API key. Get one free from the [CurseForge console](https://console.curseforge.com/) and paste it in **Settings**. Without a key you can still add mods by ID.
+
+## Webhooks
+
+Add them under **Settings**. A Discord address gets a formatted message. Any other address gets a JSON `POST`:
+
+```json
+{
+  "event": "join",
+  "title": "Anna joined",
+  "text": "",
+  "player": "Anna",
+  "playersOnline": 3,
+  "server": { "id": "59dc0cbbdeb4194f", "name": "Shep Island", "map": "TheIsland_WP" },
+  "time": "2026-12-25T01:30:00Z"
+}
+```
+
+`event` is one of `start`, `stop`, `crash`, `update`, `backup`, `backup-failed`, `join`, `leave`, `chat`, `admin` or `test`. For `chat`, `text` is the message. A test has no server.
 
 ## Good to know
 

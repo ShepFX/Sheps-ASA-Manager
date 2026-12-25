@@ -28,14 +28,21 @@ func chatLines(out string) []string {
 	return lines
 }
 
-// relayChat passes new chat on to the other running servers of the cluster.
-func (i *instance) relayChat(s *store.Server) {
+func relays(s *store.Server) bool { return s.ClusterID != "" && s.ChatRelay }
+
+// readChat passes new chat on to webhooks and to the other running servers of the cluster.
+func (i *instance) readChat(s *store.Server) {
 	out, err := i.exec(s, "GetChat")
 	if err != nil {
 		return
 	}
 	for _, l := range chatLines(out) {
 		i.say("game", "Chat: "+l)
+		who, text, _ := strings.Cut(l, ": ")
+		i.emit("chat", who, text)
+		if !relays(s) {
+			continue
+		}
 		for _, o := range i.m.Store.Servers() {
 			if o.ID == s.ID || o.ClusterID != s.ClusterID || !o.ChatRelay {
 				continue

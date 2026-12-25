@@ -1,11 +1,7 @@
 package manager
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"errors"
-	"net/http"
 	"slices"
 	"time"
 
@@ -202,38 +198,4 @@ func (m *Manager) autoUpdate(s *store.Server, build string) {
 	if err != nil {
 		i.say("manager", "Automatic update skipped: "+err.Error())
 	}
-}
-
-func (i *instance) notify(title string, color int, text string) {
-	s := i.m.Store.Server(i.id)
-	if s == nil {
-		return
-	}
-	go func() {
-		if err := i.m.Discord(s.Name+" "+title, text, color); err != nil {
-			i.say("manager", "Discord message failed: "+err.Error())
-		}
-	}()
-}
-
-// Discord posts to the webhook, if one is set.
-func (m *Manager) Discord(title, text string, color int) error {
-	url := m.Store.Settings().DiscordURL
-	if url == "" {
-		return nil
-	}
-	b, _ := json.Marshal(map[string]any{
-		"allowed_mentions": map[string]any{"parse": []string{}}, // player names must not ping anyone
-		"embeds":           []any{map[string]any{"title": title, "description": text, "color": color, "timestamp": time.Now().UTC().Format(time.RFC3339)}},
-	})
-	c := http.Client{Timeout: 10 * time.Second}
-	res, err := c.Post(url, "application/json", bytes.NewReader(b))
-	if err != nil {
-		return errors.New("could not reach Discord") // the error text would contain the secret URL
-	}
-	res.Body.Close()
-	if res.StatusCode >= 300 {
-		return errors.New("Discord replied " + res.Status)
-	}
-	return nil
 }

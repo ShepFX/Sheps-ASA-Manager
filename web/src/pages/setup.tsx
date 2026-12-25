@@ -9,7 +9,7 @@ import { ask, attempt, Dialog, Field, go, Num, same, SaveBar, Secret, Section, S
 const keys = [
   'name', 'installDir', 'branch', 'map', 'sessionName', 'adminPassword', 'joinPassword', 'port', 'rconPort', 'maxPlayers', 'platforms', 'battlEye',
   'event', 'altSaveDir', 'flags', 'extraArgs', 'autoStart', 'restartOnCrash', 'autoUpdate', 'warnMinutes',
-  'backupOnStop', 'backupKeep', 'notify',
+  'backupOnStop', 'backupKeep',
 ] as const
 type Form = Pick<Config, (typeof keys)[number]>
 const pick = (s: Server) => Object.fromEntries(keys.map((k) => [k, s[k]])) as Form
@@ -148,14 +148,6 @@ export function Setup({ server: s }: { server: Server }) {
           <Field label="Backups to keep">
             <Num value={f.backupKeep} onChange={(backupKeep) => set({ backupKeep })} min={1} />
           </Field>
-        </div>
-      </Section>
-
-      <Section title="Discord messages" note="Set the webhook under Settings.">
-        <div class="checks">
-          {([['start', 'Server online'], ['stop', 'Server stopped'], ['crash', 'Server crashed'], ['update', 'Game updated'], ['players', 'Players join and leave']] as const).map(([k, name]) => (
-            <Switch key={k} label={name} on={f.notify[k]} onChange={(v) => set({ notify: { ...f.notify, [k]: v } })} />
-          ))}
         </div>
       </Section>
 

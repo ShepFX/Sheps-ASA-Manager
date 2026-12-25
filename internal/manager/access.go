@@ -76,5 +76,16 @@ func (m *Manager) SetAccess(id, list, player string, on bool) error {
 	if err := os.WriteFile(p+".tmp", []byte(text), 0o644); err != nil {
 		return err
 	}
-	return os.Rename(p+".tmp", p)
+	if err := os.Rename(p+".tmp", p); err != nil {
+		return err
+	}
+	if i, _, err := m.get(id); err == nil {
+		what := map[string]string{"admins": "the admins", "allowed": "the whitelist", "priority": "the always let in list"}[list]
+		verb := "added to "
+		if !on {
+			verb = "removed from "
+		}
+		i.emit("admin", "", i.nameOf(player)+" was "+verb+what)
+	}
+	return nil
 }
