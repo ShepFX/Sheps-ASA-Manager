@@ -3,6 +3,7 @@ import type { Server } from '../api'
 import { mapOf } from '../catalog'
 import { Actions, isUp, Progress, statusText } from '../status'
 import { Link, uptime } from '../ui'
+import { Admin } from './admin'
 import { Backups } from './backups'
 import { Console } from './console'
 import { MapTile } from './home'
@@ -10,7 +11,6 @@ import { Creatures } from './creatures'
 import { MapTab } from './map'
 import { Mods } from './mods'
 import { Overview } from './overview'
-import { Players } from './players'
 import { Rules } from './rules'
 import { Setup } from './setup'
 import { Tasks } from './tasks'
@@ -18,7 +18,7 @@ import { Tasks } from './tasks'
 const tabs = {
   overview: ['Overview', Overview],
   console: ['Console', Console],
-  players: ['Players', Players],
+  admin: ['Admin', Admin],
   map: ['Map', MapTab],
   mods: ['Mods', Mods],
   creatures: ['Creatures', Creatures],
@@ -57,7 +57,7 @@ export function ServerPage({ server: s, tab }: { server: Server; tab: string }) 
         {Object.entries(tabs).map(([id, [name]]) => (
           <Link key={id} to={`/server/${s.id}/${id}`} current={id === key}>
             {name}
-            {id === 'players' && s.players.length > 0 && <em>{s.players.length}</em>}
+            {id === 'admin' && s.players.length > 0 && <em>{s.players.length}</em>}
           </Link>
         ))}
       </nav>

@@ -52,6 +52,8 @@ type Manager struct {
 	latestBuild string
 	mapError    string
 
+	accessMu sync.Mutex
+
 	positionMu sync.Mutex
 	positions  map[string]positions
 	pictureMu  sync.Mutex

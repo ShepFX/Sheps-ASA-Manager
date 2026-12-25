@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { post, put, type Server, type Spawn } from '../api'
+import { put, type Server, type Spawn } from '../api'
+import { replaceWild } from './admin'
 import { mapOf } from '../catalog'
 import { areas, creatures, suggested, type Creature } from '../creatures'
-import { ask, attempt, Empty, same, SaveBar, Section, Switch } from '../ui'
+import { attempt, Empty, same, SaveBar, Section, Switch } from '../ui'
 
 const rarities = { rare: 'Rare', normal: 'Normal', common: 'Common' }
 
@@ -17,12 +18,8 @@ export function Creatures({ server: s }: { server: Server }) {
 
   const here = areas[s.map]
   const map = mapOf(s.map).name
-  const wipe = async () => {
-    const ok = await ask({ title: 'Replace all wild creatures?', body: 'Every wild creature disappears and new ones spawn over the next few minutes. Tamed creatures are safe.', action: 'Replace them' })
-    if (ok) attempt(() => post(`/servers/${s.id}/console`, { command: 'DestroyWildDinos' }), 'Wild creatures are respawning')
-  }
   const wipeButton = (
-    <button disabled={s.status !== 'running'} title={s.status === 'running' ? undefined : 'The server must be running'} onClick={wipe}>
+    <button disabled={s.status !== 'running'} title={s.status === 'running' ? undefined : 'The server must be running'} onClick={() => replaceWild(s)}>
       Replace wild creatures
     </button>
   )

@@ -348,6 +348,17 @@ pre { margin: 0; padding: 12px; border-radius: var(--radius); background: var(--
   .mods { grid-template-columns: minmax(0, 1fr); }
   .modlist > li { flex-wrap: wrap; }
 }
+/* Admin */
+.people > li { flex-wrap: wrap; }
+.people > li > span:not(.order, .tile) { flex: 1 1 260px; }
+.message select { width: auto; max-width: 100%; }
+.world input { width: auto; flex: none; }
+.access { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 24px 32px; margin-top: 22px; }
+.access ul { margin-top: 8px; }
+.access li { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 0; border-top: 1px solid var(--line); }
+.access li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.access li b, .access li small { display: block; }
+
 /* Player map */
 .playermap { display: grid; grid-template-columns: minmax(0, calc(100dvh - 120px)) 220px; gap: 20px; margin-bottom: 28px; align-items: start; }
 .map-box { position: relative; aspect-ratio: 1; width: 100%; overflow: hidden; border-radius: var(--radius); background: var(--panel); touch-action: none; user-select: none; cursor: grab; }

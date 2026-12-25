@@ -32,7 +32,7 @@ export const flags: { id: string; name: string; help: string }[] = [
   { id: 'servergamelog', name: 'Write a game log', help: 'Records joins, deaths, tames and admin commands.' },
   { id: 'servergamelogincludetribelogs', name: 'Include tribe logs', help: 'Adds tribe events to the game log.' },
   { id: 'ServerRCONOutputTribeLogs', name: 'Show tribe chat over RCON', help: 'Tribe chat becomes visible to RCON tools.' },
-  { id: 'exclusivejoin', name: 'Whitelist only', help: 'Only players on the exclusive join list can enter.' },
+  { id: 'exclusivejoin', name: 'Whitelist only', help: 'Only players on the whitelist in the Admin tab can join.' },
   { id: 'UseServerNetSpeedCheck', name: 'Stricter movement checks', help: 'Discards player movement that arrives too fast.' },
   { id: 'StasisKeepControllers', name: 'Keep creature AI in memory', help: 'Smoother when many creatures load at once, but uses more memory.' },
   { id: 'AlwaysTickDedicatedSkeletalMeshes', name: 'Always animate on the server', help: 'More accurate hits at a high CPU cost.' },

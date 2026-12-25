@@ -141,6 +141,19 @@ func Handler(m *manager.Manager, ui fs.FS, version, setupCode string) http.Handl
 	})
 	on("PUT /api/servers/{id}/ini/{file}", a.putINI)
 
+	on("GET /api/servers/{id}/access", func(_ http.ResponseWriter, r *http.Request) (any, error) {
+		return m.AccessLists(r.PathValue("id"))
+	})
+	on("POST /api/servers/{id}/access/{list}", func(w http.ResponseWriter, r *http.Request) (any, error) {
+		var b struct {
+			Player string
+			On     bool
+		}
+		if err := body(w, r, &b); err != nil {
+			return nil, err
+		}
+		return nil, m.SetAccess(r.PathValue("id"), r.PathValue("list"), b.Player, b.On)
+	})
 	on("GET /api/servers/{id}/backups", func(_ http.ResponseWriter, r *http.Request) (any, error) {
 		return m.Backups(r.PathValue("id"))
 	})

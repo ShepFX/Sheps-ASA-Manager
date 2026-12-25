@@ -4,7 +4,8 @@ Run ARK: Survival Ascended servers on Windows or Linux from your browser. It is 
 
 ![The live player map, with three players on The Island](docs/map.webp)
 
-- **Servers**: install, start, stop, update and watch several servers, with a live console and player list.
+- **Servers**: install, start, stop, update and watch several servers, with a live console.
+- **Admin panel**: message, kick, ban and promote players, set the time of day, replace wild creatures, and manage admins and the whitelist, all with buttons.
 - **Settings**: 130+ game settings with plain descriptions and search, plus direct editing of both INI files.
 - **Clusters**: link servers so players can travel between maps with their characters, creatures and items. Chat can be shared too.
 - **Mods**: search CurseForge or paste mod IDs, set the load order, and restart when a mod updates.
@@ -12,6 +13,8 @@ Run ARK: Survival Ascended servers on Windows or Linux from your browser. It is 
 - **Player map**: watch where players are in any browser on your network, with zoom and one tab per server.
 - **Schedule**: restarts, updates, backups, world saves, messages, commands, dino wipes and timed boosts, with countdown warnings in chat.
 - **Safety**: backups with restore, restart after a crash, and Discord messages.
+
+![The admin panel](docs/admin.webp)
 
 ![The list of servers](docs/servers.webp)
 

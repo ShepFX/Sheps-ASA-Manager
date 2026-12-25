@@ -7,9 +7,10 @@ export type Rule = {
   type: 'bool' | 'num' | 'int' | 'text'
   def: string
   max?: number
+  section?: string
 }
 const sections = { gus: 'ServerSettings', game: '/script/shootergame.shootergamemode' }
-export const sectionOf = (r: Pick<Rule, 'file'>) => sections[r.file]
+export const sectionOf = (r: Pick<Rule, 'file' | 'section'>) => r.section ?? sections[r.file]
 
 const make = (file: Rule['file']) => ({
   bool: (key: string, label: string, help: string, def = false): Rule => ({ file, key, label, help, type: 'bool', def: def ? 'True' : 'False' }),
@@ -191,6 +192,8 @@ export const groups: { name: string; rules: Rule[] }[] = [
       g.bool('ProximityChat', 'Nearby chat only', 'Text chat only reaches nearby players.'),
       g.bool('DontAlwaysNotifyPlayerJoined', 'No join messages', 'Turns off the message when someone joins.'),
       g.bool('AdminLogging', 'Announce admin commands', 'Shows admin commands in chat.'),
+      { ...g.text('Message', 'Welcome message', 'Shown to everyone who joins.'), section: 'MessageOfTheDay' },
+      { ...g.int('Duration', 'Welcome message time', 'Seconds it stays on screen.', 20), section: 'MessageOfTheDay' },
       g.text('BanListURL', 'Shared ban list address', 'The game downloads bans from here.'),
     ],
   },
