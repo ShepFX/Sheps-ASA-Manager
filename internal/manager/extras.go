@@ -27,15 +27,16 @@ func spawnLines(s *store.Server) []string {
 	areas := map[string]*area{}
 	for _, c := range s.Spawns {
 		r, ok := rarities[c.Rarity]
-		if c.Map != s.Map || !ok {
+		path := creaturePath(c.Creature)
+		if c.Map != s.Map || !ok || path == "" {
 			continue
 		}
 		for _, a := range c.Areas {
 			if areas[a] == nil {
 				areas[a] = &area{}
 			}
-			areas[a].entries = append(areas[a].entries, fmt.Sprintf(`(AnEntryName="Added_%s",EntryWeight=%s,NPCsToSpawnStrings=("%s"))`, c.Creature, r[0], creaturePath(c.Creature)))
-			areas[a].limits = append(areas[a].limits, fmt.Sprintf(`(NPCClassString="%s",MaxPercentageOfDesiredNumToAllow=%s)`, creaturePath(c.Creature), r[1]))
+			areas[a].entries = append(areas[a].entries, fmt.Sprintf(`(AnEntryName="Added_%s",EntryWeight=%s,NPCsToSpawnStrings=("%s"))`, c.Creature, r[0], path))
+			areas[a].limits = append(areas[a].limits, fmt.Sprintf(`(NPCClassString="%s",MaxPercentageOfDesiredNumToAllow=%s)`, path, r[1]))
 		}
 	}
 	names := make([]string, 0, len(areas))

@@ -200,7 +200,8 @@ func InstalledBuild(dir string) string {
 	if err != nil {
 		return ""
 	}
-	if m := buildRE.FindSubmatch(b); m != nil {
+	// Steam writes 0 until the first install is complete.
+	if m := buildRE.FindSubmatch(b); m != nil && string(m[1]) != "0" {
 		return string(m[1])
 	}
 	return ""

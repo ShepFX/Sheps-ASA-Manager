@@ -51,3 +51,14 @@ func TestInstallArgs(t *testing.T) {
 		t.Error("does not go back to stable")
 	}
 }
+
+func TestNoBuildDuringTheFirstInstall(t *testing.T) {
+	dir := t.TempDir()
+	os.MkdirAll(filepath.Join(dir, "steamapps"), 0o755)
+	for build, want := range map[string]string{"0": "", "27643206": "27643206"} {
+		os.WriteFile(filepath.Join(dir, "steamapps", "appmanifest_"+AppID+".acf"), []byte("\"buildid\"\t\t\""+build+"\""), 0o644)
+		if got := InstalledBuild(dir); got != want {
+			t.Errorf("%s: %q", build, got)
+		}
+	}
+}

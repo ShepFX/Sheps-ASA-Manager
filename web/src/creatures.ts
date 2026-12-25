@@ -1,6 +1,7 @@
 /**
  * Creatures that don't live on every map, and the areas each map offers.
  * Class and area names come from the ARK wiki's Creature IDs and Spawn entries pages.
+ * Deinonychus is left out: it never appeared on a real server, with the path that every source gives.
  */
 type Habitat = 'beach' | 'grass' | 'forest' | 'mountain' | 'snow' | 'swamp' | 'desert'
 export type Creature = { id: string; name: string; from: string; lives: Habitat[]; danger?: boolean }
@@ -48,7 +49,6 @@ export const creatures: Creature[] = [
     ['Snow Owl', 'Owl_Character_BP', ['snow', 'forest']],
     ['Velonasaur', 'Spindles_Character_BP', ['desert', 'grass']],
   ]),
-  ...list('Valguero_WP', [['Deinonychus', 'Deinonychus_Character_BP', ['mountain', 'forest'], true]]),
   ...list('Genesis_WP', [
     ['Bloodstalker', 'BogSpider_Character_BP', ['swamp'], true],
     ['Ferox', 'Shapeshifter_Small_Character_BP', ['snow', 'forest'], true],

@@ -38,17 +38,16 @@ var creatureFolders = map[string]string{
 	"Scout_Character_BP_C":              "Extinction/Dinos/Scout",
 	"Owl_Character_BP_C":                "Extinction/Dinos/Owl",
 	"Spindles_Character_BP_C":           "Extinction/Dinos/Spindles",
-	"Deinonychus_Character_BP_C":        "PrimalEarth/Dinos/Raptor/Uberraptor",
 	"BogSpider_Character_BP_C":          "Genesis/Dinos/BogSpider",
 	"Shapeshifter_Small_Character_BP_C": "Genesis/Dinos/Shapeshifter/Shapeshifter_Small",
 	"Cherufe_Character_BP_C":            "Genesis/Dinos/Cherufe",
 }
 
-// creaturePath is the full name of a creature class, or the short one if its place is unknown.
+// creaturePath is the full name of a creature class, or "" if the picker doesn't offer it.
 func creaturePath(class string) string {
 	folder := creatureFolders[class]
 	if folder == "" {
-		return class
+		return ""
 	}
 	return "/Game/" + folder + "/" + strings.TrimSuffix(class, "_C") + "." + class
 }
