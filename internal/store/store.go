@@ -26,6 +26,8 @@ type Settings struct {
 	DiscordURL    string    `json:"discordUrl,omitempty"` // from before there were several webhooks
 	MapPort       int       `json:"mapPort"`              // the player map has its own port, so it can be shared without the manager
 	MapPublic     bool      `json:"mapPublic"`            // answer addresses outside private networks too
+	AppCheckOff   bool      `json:"appCheckOff"`          // don't ask GitHub for new versions of the manager
+	Helpers       []Helper  `json:"helpers,omitempty"`
 	PasswordHash  string    `json:"passwordHash,omitempty"`
 	SessionSecret string    `json:"sessionSecret,omitempty"`
 }
@@ -76,6 +78,15 @@ type Webhook struct {
 	URL     string   `json:"url"`
 	Enabled bool     `json:"enabled"`
 	Events  []string `json:"events"`
+	Servers []string `json:"servers"` // server IDs; empty means every server
+}
+
+// Helper is someone who may use parts of the manager with their own password.
+type Helper struct {
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`
+	Hash    string   `json:"hash,omitempty"`
+	Can     []string `json:"can"`
 	Servers []string `json:"servers"` // server IDs; empty means every server
 }
 
@@ -200,6 +211,11 @@ func (s *Store) Settings() Settings {
 	for i, w := range s.d.Settings.Webhooks {
 		w.Events, w.Servers = append([]string{}, w.Events...), append([]string{}, w.Servers...)
 		out.Webhooks[i] = w
+	}
+	out.Helpers = make([]Helper, len(s.d.Settings.Helpers))
+	for i, h := range s.d.Settings.Helpers {
+		h.Can, h.Servers = append([]string{}, h.Can...), append([]string{}, h.Servers...)
+		out.Helpers[i] = h
 	}
 	return out
 }

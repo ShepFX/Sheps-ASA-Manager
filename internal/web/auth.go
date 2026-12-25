@@ -37,20 +37,40 @@ func (a *auth) sign(expiry string) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-func (a *auth) grant(w http.ResponseWriter, r *http.Request) {
+// grant signs a browser in, as a helper when one is given and otherwise as the owner.
+func (a *auth) grant(w http.ResponseWriter, r *http.Request, h *store.Helper) {
 	exp := strconv.FormatInt(time.Now().Add(sessionLife).Unix(), 10)
-	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: exp + "." + a.sign(exp), Path: "/", HttpOnly: true,
+	value := exp + "." + a.sign(exp)
+	if h != nil {
+		value = exp + "." + a.sign(helperKey(h, exp)) + "." + h.ID
+	}
+	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: value, Path: "/", HttpOnly: true,
 		Secure: r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https", SameSite: http.SameSiteStrictMode, MaxAge: int(sessionLife.Seconds())})
 }
 
-func (a *auth) session(r *http.Request) bool {
+// session is the user a browser signed in as, or nil.
+func (a *auth) session(r *http.Request) *user {
 	c, err := r.Cookie(cookieName)
 	if err != nil {
-		return false
+		return nil
 	}
-	exp, sig, _ := strings.Cut(c.Value, ".")
-	n, err := strconv.ParseInt(exp, 10, 64)
-	return err == nil && time.Now().Unix() < n && hmac.Equal([]byte(sig), []byte(a.sign(exp)))
+	exp, rest, _ := strings.Cut(c.Value, ".")
+	sig, id, isHelper := strings.Cut(rest, ".")
+	if n, err := strconv.ParseInt(exp, 10, 64); err != nil || time.Now().Unix() >= n {
+		return nil
+	}
+	if !isHelper {
+		if hmac.Equal([]byte(sig), []byte(a.sign(exp))) {
+			return &user{Owner: true}
+		}
+		return nil
+	}
+	for _, h := range a.st.Settings().Helpers {
+		if h.ID == id && hmac.Equal([]byte(sig), []byte(a.sign(helperKey(&h, exp)))) {
+			return &user{Name: h.Name, Can: h.Can, servers: h.Servers}
+		}
+	}
+	return nil
 }
 
 func clientIP(r *http.Request) string {
@@ -74,16 +94,24 @@ func local(r *http.Request) bool {
 	return ip != nil && ip.IsLoopback() && (host == "localhost" || h != nil && h.IsLoopback())
 }
 
-// state is "ok", "login" or "setup".
-func (a *auth) state(r *http.Request) string {
+// who is the user behind a request, or nil when they have to sign in.
+func (a *auth) who(r *http.Request) *user {
 	if a.st.Settings().PasswordHash != "" {
-		if a.session(r) {
-			return "ok"
-		}
-		return "login"
+		return a.session(r)
 	}
 	if local(r) {
+		return &user{Owner: true}
+	}
+	return nil
+}
+
+// state is "ok", "login" or "setup".
+func (a *auth) state(r *http.Request) string {
+	if a.who(r) != nil {
 		return "ok"
+	}
+	if a.st.Settings().PasswordHash != "" {
+		return "login"
 	}
 	return "setup"
 }
@@ -123,17 +151,22 @@ func (a *auth) checkCode(c string) bool {
 	return a.setupCode != "" && subtle.ConstantTimeCompare([]byte(strings.TrimSpace(c)), []byte(a.setupCode)) == 1
 }
 
-// setPassword also signs out every other browser.
-func (a *auth) setPassword(p string) error {
+func hashPassword(p string) (string, error) {
 	if len(p) < 8 || len(p) > 72 {
-		return errors.New("Use a password of 8 to 72 characters")
+		return "", errors.New("Use a password of 8 to 72 characters")
 	}
 	h, err := bcrypt.GenerateFromPassword([]byte(p), bcrypt.DefaultCost)
+	return string(h), err
+}
+
+// setPassword also signs out every other browser.
+func (a *auth) setPassword(p string) error {
+	h, err := hashPassword(p)
 	if err != nil {
 		return err
 	}
 	return a.st.UpdateSettings(func(s *store.Settings) {
-		s.PasswordHash = string(h)
+		s.PasswordHash = h
 		s.SessionSecret = store.NewID() + store.NewID() + store.NewID() + store.NewID()
 	})
 }

@@ -77,6 +77,7 @@ func run() error {
 	}
 	m := manager.New(ctx, st, "http://"+self)
 
+	m.SetVersion(version)
 	code := ""
 	if !addr.IP.IsLoopback() && st.Settings().PasswordHash == "" {
 		code = store.NewID()

@@ -2,6 +2,7 @@ package manager
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"time"
 
@@ -94,6 +95,7 @@ func (m *Manager) runSchedule(id string, c store.Schedule) {
 // updateLoop looks for new game builds and mod releases.
 func (m *Manager) updateLoop() {
 	wait := time.Minute
+	var app time.Time
 	for {
 		select {
 		case <-m.ctx.Done():
@@ -101,11 +103,19 @@ func (m *Manager) updateLoop() {
 		case <-time.After(wait):
 		}
 		wait = 20 * time.Minute
-		m.CheckUpdates(m.ctx)
+		if time.Since(app) > appEvery && m.checkApp(m.ctx) == nil {
+			app = time.Now()
+		}
+		m.checkGame(m.ctx)
 	}
 }
 
+// CheckUpdates looks for new versions of the game, the mods and the manager right away.
 func (m *Manager) CheckUpdates(ctx context.Context) error {
+	return errors.Join(m.checkApp(ctx), m.checkGame(ctx))
+}
+
+func (m *Manager) checkGame(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
 	installed := false

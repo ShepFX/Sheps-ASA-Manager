@@ -1,5 +1,5 @@
 import { mapOf } from '../catalog'
-import { useApp } from '../state'
+import { useApp, useMay } from '../state'
 import { Actions, Progress, statusText } from '../status'
 import { bytes, Empty, Link, uptime } from '../ui'
 
@@ -15,8 +15,15 @@ export function MapTile({ map }: { map: string }) {
 
 export function Home({ onAdd }: { onAdd: () => void }) {
   const servers = useApp().servers ?? []
+  const owner = useMay()('owner')
   const online = servers.reduce((n, s) => n + s.players.length, 0)
   const running = servers.filter((s) => s.status === 'running').length
+  if (!servers.length && !owner)
+    return (
+      <Empty title="No servers to show">
+        <p>The owner hasn't given you a server to help with yet.</p>
+      </Empty>
+    )
   if (!servers.length)
     return (
       <Empty title="Add your first server">
@@ -35,9 +42,11 @@ export function Home({ onAdd }: { onAdd: () => void }) {
             {running} of {servers.length} running, {online} player{online === 1 ? '' : 's'} online
           </p>
         </div>
-        <button class="primary" onClick={onAdd}>
-          Add a server
-        </button>
+        {owner && (
+          <button class="primary" onClick={onAdd}>
+            Add a server
+          </button>
+        )}
       </div>
       <ul class="servers">
         {servers.map((s) => {

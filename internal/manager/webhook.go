@@ -203,13 +203,22 @@ func (i *instance) nameOf(id string) string {
 			return p.Name
 		}
 	}
+	if n := i.played.name(id); n != "" {
+		return n
+	}
 	return id
 }
 
-// adminEvent reports commands sent from the manager that affect players or the world.
+// adminEvent notes bans, and reports commands that affect players or the world.
 func (i *instance) adminEvent(cmd string) {
 	verb, rest, _ := strings.Cut(strings.TrimSpace(cmd), " ")
-	who := i.nameOf(strings.Trim(strings.TrimSpace(rest), `"`))
+	player := strings.Trim(strings.TrimSpace(rest), `"`)
+	who := i.nameOf(player)
+	if v := strings.ToLower(verb); (v == "banplayer" || v == "unbanplayer") && playerIDRE.MatchString(player) {
+		if err := i.played.setBan(player, v == "banplayer", false); err != nil {
+			i.say("manager", "Could not save the player history: "+err.Error())
+		}
+	}
 	text := map[string]string{
 		"kickplayer":       who + " was kicked",
 		"banplayer":        who + " was banned",

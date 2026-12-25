@@ -48,10 +48,12 @@ type Manager struct {
 	mu   sync.Mutex
 	inst map[string]*instance
 
-	hostMu   sync.Mutex
-	host     Host
-	branches []steam.Branch
-	mapError string
+	hostMu    sync.Mutex
+	host      Host
+	branches  []steam.Branch
+	mapError  string
+	version   string
+	appUpdate string
 
 	accessMu sync.Mutex
 
@@ -73,6 +75,8 @@ type Host struct {
 	Address   string         `json:"address"`  // on the local network
 	MapURL    string         `json:"mapUrl"`
 	MapError  string         `json:"mapError"`
+	AppUpdate string         `json:"appUpdate"` // a newer version of the manager itself
+	AppURL    string         `json:"appUrl"`
 }
 
 // Operation is a long task. Each server runs one at a time.
@@ -91,9 +95,10 @@ type Sample struct {
 }
 
 type instance struct {
-	id  string
-	m   *Manager
-	log ring
+	id     string
+	m      *Manager
+	log    ring
+	played *history
 
 	mu        sync.Mutex
 	status    string
@@ -144,6 +149,10 @@ func (m *Manager) Subscribe() (chan Event, func()) { return m.hub.subscribe() }
 func (m *Manager) add(s *store.Server) *instance {
 	i := &instance{id: s.ID, m: m, status: Stopped, players: []rcon.Player{}, history: []Sample{}}
 	i.tail.path = filepath.Join(savedDir(s), "Logs", "ShooterGame.log")
+	var err error
+	if i.played, err = openHistory(m.historyPath(s.ID)); err != nil {
+		i.say("manager", err.Error())
+	}
 	if s.PID != 0 {
 		if ps := proc.Find(s.ID, s.PID, s.PIDCreated); proc.Alive(ps) {
 			i.status, i.adopted = Starting, true // becomes running once RCON answers
@@ -228,6 +237,13 @@ func (m *Manager) Log(id string) []Line {
 		return i.log.all()
 	}
 	return []Line{}
+}
+
+// Say adds a line to a server's log.
+func (m *Manager) Say(id, text string) {
+	if i, _, err := m.get(id); err == nil {
+		i.say("manager", text)
+	}
 }
 
 func (i *instance) say(source, text string) {
@@ -411,6 +427,7 @@ func (m *Manager) Remove(id string, files bool) error {
 	m.mu.Lock()
 	delete(m.inst, id)
 	m.mu.Unlock()
+	os.Remove(m.historyPath(id))
 	m.hub.send(Event{"removed", id, nil})
 	return nil
 }
@@ -922,8 +939,10 @@ func (i *instance) poll(s *store.Server, st string) {
 	before := i.players
 	i.players = now
 	i.mu.Unlock()
+	i.remember(s, now)
 	if st == Starting && i.getStatus() == Starting {
 		i.setStatus(Running)
+		i.sendPending()
 		if i.adopted {
 			return
 		}
@@ -1043,6 +1062,7 @@ func (m *Manager) Host() Host {
 	defer m.hostMu.Unlock()
 	h := m.host
 	h.Branches, h.MapError = m.branches, m.mapError
+	h.AppUpdate, h.AppURL = m.appUpdate, appReleases
 	return h
 }
 

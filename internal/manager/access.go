@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/ShepFX/sheps-asa-manager/internal/store"
@@ -43,40 +44,20 @@ func (m *Manager) AccessLists(id string) (map[string][]string, error) {
 
 // SetAccess adds a player to a list or takes them off. Other lines stay as they are.
 func (m *Manager) SetAccess(id, list, player string, on bool) error {
-	path, ok := accessFiles[list]
-	if !ok {
+	if accessFiles[list] == nil {
 		return errors.New("no such list")
 	}
 	if on && !playerIDRE.MatchString(player) {
 		return errors.New("A player ID is made of letters and numbers only")
 	}
-	m.accessMu.Lock()
-	defer m.accessMu.Unlock()
-	all, err := m.AccessLists(id)
-	if err != nil {
-		return err
-	}
-	lines := []string{}
-	for _, l := range all[list] {
-		if !strings.EqualFold(l, player) {
-			lines = append(lines, l)
+	err := m.editAccess(id, list, func(lines []string) []string {
+		lines = slices.DeleteFunc(lines, func(l string) bool { return strings.EqualFold(l, player) })
+		if on {
+			lines = append(lines, player)
 		}
-	}
-	if on {
-		lines = append(lines, player)
-	}
-	p := path(m.Store.Server(id))
-	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-		return err
-	}
-	text := ""
-	if len(lines) > 0 {
-		text = strings.Join(lines, "\n") + "\n"
-	}
-	if err := os.WriteFile(p+".tmp", []byte(text), 0o644); err != nil {
-		return err
-	}
-	if err := os.Rename(p+".tmp", p); err != nil {
+		return lines
+	})
+	if err != nil {
 		return err
 	}
 	if i, _, err := m.get(id); err == nil {
@@ -88,4 +69,38 @@ func (m *Manager) SetAccess(id, list, player string, on bool) error {
 		i.emit("admin", "", i.nameOf(player)+" was "+verb+what)
 	}
 	return nil
+}
+
+// addAccess puts players on a list and keeps those already there.
+func (m *Manager) addAccess(id, list string, players []string) error {
+	return m.editAccess(id, list, func(lines []string) []string {
+		for _, p := range players {
+			if !slices.ContainsFunc(lines, func(l string) bool { return strings.EqualFold(l, p) }) {
+				lines = append(lines, p)
+			}
+		}
+		return lines
+	})
+}
+
+func (m *Manager) editAccess(id, list string, change func([]string) []string) error {
+	m.accessMu.Lock()
+	defer m.accessMu.Unlock()
+	all, err := m.AccessLists(id)
+	if err != nil {
+		return err
+	}
+	lines := change(all[list])
+	p := accessFiles[list](m.Store.Server(id))
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		return err
+	}
+	text := ""
+	if len(lines) > 0 {
+		text = strings.Join(lines, "\n") + "\n"
+	}
+	if err := os.WriteFile(p+".tmp", []byte(text), 0o644); err != nil {
+		return err
+	}
+	return os.Rename(p+".tmp", p)
 }

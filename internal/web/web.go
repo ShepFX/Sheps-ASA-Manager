@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -60,10 +61,16 @@ func (a *api) open(h handler) http.HandlerFunc {
 	}
 }
 
+// guard lets only the owner through.
 func (a *api) guard(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if a.auth.state(r) != "ok" {
+		u := a.auth.who(r)
+		if u == nil {
 			fail(w, http.StatusUnauthorized, errors.New("Sign in first"))
+			return
+		}
+		if !u.Owner {
+			fail(w, http.StatusForbidden, errors.New("Only the owner can do that"))
 			return
 		}
 		h(w, r)
@@ -76,18 +83,24 @@ func Handler(m *manager.Manager, ui fs.FS, version, setupCode string) http.Handl
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /api/session", a.open(func(_ http.ResponseWriter, r *http.Request) (any, error) {
-		return map[string]string{"state": a.auth.state(r)}, nil
+		return map[string]any{"state": a.auth.state(r), "helpers": len(m.Store.Settings().Helpers) > 0}, nil
 	}))
 	mux.HandleFunc("POST /api/login", a.open(a.login))
 	mux.HandleFunc("POST /api/setup", a.open(a.setup))
 
 	on := func(pattern string, h handler) { mux.HandleFunc(pattern, a.guard(a.open(h))) }
-	on("POST /api/logout", func(w http.ResponseWriter, _ *http.Request) (any, error) {
+	help := func(pattern string, h func(*user, *http.Request, http.ResponseWriter) (any, error), rights ...string) {
+		mux.HandleFunc(pattern, a.guarded(h, rights...))
+	}
+	help("POST /api/logout", func(_ *user, _ *http.Request, w http.ResponseWriter) (any, error) {
 		http.SetCookie(w, &http.Cookie{Name: cookieName, Path: "/", MaxAge: -1})
 		return nil, nil
 	})
 	on("POST /api/password", a.password)
-	mux.HandleFunc("GET /api/events", a.guard(a.events))
+	mux.HandleFunc("GET /api/events", a.events)
+	on("GET /api/helpers", a.getHelpers)
+	on("POST /api/helpers", a.putHelper)
+	on("DELETE /api/helpers/{helper}", a.deleteHelper)
 	on("GET /api/settings", a.getSettings)
 	on("PUT /api/settings", a.putSettings)
 	on("POST /api/webhooks/test", func(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -113,7 +126,7 @@ func Handler(m *manager.Manager, ui fs.FS, version, setupCode string) http.Handl
 	on("DELETE /api/servers/{id}", func(_ http.ResponseWriter, r *http.Request) (any, error) {
 		return nil, m.Remove(r.PathValue("id"), r.URL.Query().Get("files") == "true")
 	})
-	on("POST /api/servers/{id}/do/{action}", a.action)
+	help("POST /api/servers/{id}/do/{action}", a.power, canPower)
 	on("GET /api/servers/{id}/log", func(_ http.ResponseWriter, r *http.Request) (any, error) {
 		return m.Log(r.PathValue("id")), nil
 	})
@@ -124,17 +137,7 @@ func Handler(m *manager.Manager, ui fs.FS, version, setupCode string) http.Handl
 		}
 		return manager.BuildArgs(s, m.Store.Settings().ClusterDir), nil
 	})
-	on("POST /api/servers/{id}/console", func(w http.ResponseWriter, r *http.Request) (any, error) {
-		var b struct{ Command string }
-		if err := body(w, r, &b); err != nil {
-			return nil, err
-		}
-		b.Command = strings.TrimSpace(b.Command)
-		if b.Command == "" || strings.ContainsAny(b.Command, "\r\n") {
-			return nil, errors.New("Type one command")
-		}
-		return nil, m.Console(r.PathValue("id"), b.Command)
-	})
+	help("POST /api/servers/{id}/console", a.command, canPlayers, canWorld)
 
 	on("GET /api/servers/{id}/ini/{file}", func(_ http.ResponseWriter, r *http.Request) (any, error) {
 		f, err := m.INI(r.PathValue("id"), r.PathValue("file"))
@@ -145,18 +148,23 @@ func Handler(m *manager.Manager, ui fs.FS, version, setupCode string) http.Handl
 	})
 	on("PUT /api/servers/{id}/ini/{file}", a.putINI)
 
-	on("GET /api/servers/{id}/access", func(_ http.ResponseWriter, r *http.Request) (any, error) {
+	help("GET /api/servers/{id}/access", func(u *user, r *http.Request, _ http.ResponseWriter) (any, error) {
 		return m.AccessLists(r.PathValue("id"))
+	}, canBan)
+	help("POST /api/servers/{id}/access/{list}", a.setAccess, canBan)
+	help("GET /api/servers/{id}/players", func(_ *user, r *http.Request, _ http.ResponseWriter) (any, error) {
+		return m.Players(r.PathValue("id"))
+	}, canPlayers, canBan)
+	help("POST /api/servers/{id}/players/{player}/ban", a.ban, canBan)
+	on("DELETE /api/servers/{id}/players/{player}", func(_ http.ResponseWriter, r *http.Request) (any, error) {
+		return nil, m.Forget(r.PathValue("id"), r.PathValue("player"))
 	})
-	on("POST /api/servers/{id}/access/{list}", func(w http.ResponseWriter, r *http.Request) (any, error) {
-		var b struct {
-			Player string
-			On     bool
-		}
+	on("POST /api/servers/{id}/copy", func(w http.ResponseWriter, r *http.Request) (any, error) {
+		var b struct{ To, Parts []string }
 		if err := body(w, r, &b); err != nil {
 			return nil, err
 		}
-		return nil, m.SetAccess(r.PathValue("id"), r.PathValue("list"), b.Player, b.On)
+		return nil, m.CopySetup(r.PathValue("id"), b.To, b.Parts)
 	})
 	on("GET /api/servers/{id}/backups", func(_ http.ResponseWriter, r *http.Request) (any, error) {
 		return m.Backups(r.PathValue("id"))
@@ -253,14 +261,22 @@ func secure(h http.Header) {
 }
 
 func (a *api) login(w http.ResponseWriter, r *http.Request) (any, error) {
-	var b struct{ Password string }
+	var b struct{ Name, Password string }
 	if err := body(w, r, &b); err != nil {
 		return nil, err
 	}
-	if err := a.auth.attempt(r, func() bool { return a.auth.checkPassword(b.Password) }); err != nil {
+	var helper *store.Helper
+	ok := func() bool {
+		if strings.TrimSpace(b.Name) == "" {
+			return a.auth.checkPassword(b.Password)
+		}
+		helper = a.auth.checkHelper(b.Name, b.Password)
+		return helper != nil
+	}
+	if err := a.auth.attempt(r, ok); err != nil {
 		return nil, err
 	}
-	a.auth.grant(w, r)
+	a.auth.grant(w, r, helper)
 	return nil, nil
 }
 
@@ -278,7 +294,7 @@ func (a *api) setup(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err := a.auth.setPassword(b.Password); err != nil {
 		return nil, err
 	}
-	a.auth.grant(w, r)
+	a.auth.grant(w, r, nil)
 	return nil, nil
 }
 
@@ -295,12 +311,17 @@ func (a *api) password(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err := a.auth.setPassword(b.Password); err != nil {
 		return nil, err
 	}
-	a.auth.grant(w, r)
+	a.auth.grant(w, r, nil)
 	return nil, nil
 }
 
 // events streams changes. It starts with a full snapshot, so a reconnect is a resync.
 func (a *api) events(w http.ResponseWriter, r *http.Request) {
+	u := a.auth.who(r)
+	if u == nil {
+		fail(w, http.StatusUnauthorized, errors.New("Sign in first"))
+		return
+	}
 	rc := http.NewResponseController(w)
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-store")
@@ -318,7 +339,7 @@ func (a *api) events(w http.ResponseWriter, r *http.Request) {
 		return rc.Flush() == nil
 	}
 	if !send(map[string]any{"type": "init", "data": map[string]any{
-		"servers": a.m.Views(), "host": a.m.Host(), "version": a.version}}) {
+		"servers": u.views(a.m.Views()), "host": a.m.Host(), "version": a.version, "me": u}}) {
 		return
 	}
 	beat := time.NewTicker(25 * time.Second)
@@ -328,14 +349,18 @@ func (a *api) events(w http.ResponseWriter, r *http.Request) {
 		case <-r.Context().Done():
 			return
 		case <-beat.C:
-			if a.auth.state(r) != "ok" {
+			// What a helper may see is worked out afresh when it changes: they reconnect.
+			if now := a.auth.who(r); now == nil || !slices.Equal(now.Can, u.Can) || !slices.Equal(now.servers, u.servers) {
 				return
 			}
 			if _, err := w.Write([]byte(": hi\n\n")); err != nil || rc.Flush() != nil {
 				return
 			}
 		case e, ok := <-ch:
-			if !ok || !send(e) {
+			if !ok {
+				return
+			}
+			if mine := u.event(e); mine != nil && !send(mine) {
 				return
 			}
 		}
@@ -350,18 +375,17 @@ type settingsView struct {
 func (a *api) getSettings(http.ResponseWriter, *http.Request) (any, error) {
 	s := a.m.Store.Settings()
 	v := settingsView{s, s.PasswordHash != ""}
-	v.PasswordHash, v.SessionSecret = "", ""
+	v.PasswordHash, v.SessionSecret, v.Helpers = "", "", nil
 	return v, nil
 }
 
 func (a *api) putSettings(w http.ResponseWriter, r *http.Request) (any, error) {
 	cur := a.m.Store.Settings()
 	n := cur
-	n.Webhooks = nil // decoding into the old list would mix the two
+	n.Webhooks, n.Helpers = nil, nil // decoding into the old lists would mix the two
 	if err := body(w, r, &n); err != nil {
 		return nil, err
 	}
-	n.PasswordHash, n.SessionSecret = cur.PasswordHash, cur.SessionSecret
 	for _, d := range []string{n.ServersDir, n.BackupDir, n.ClusterDir, n.SteamCMDDir} {
 		if !filepath.IsAbs(d) {
 			return nil, errors.New("Folders must be full paths")
@@ -388,7 +412,10 @@ func (a *api) putSettings(w http.ResponseWriter, r *http.Request) (any, error) {
 		return nil, errors.New("The player map's port must be between 1024 and 65535")
 	}
 	n.CurseForgeKey = strings.TrimSpace(n.CurseForgeKey)
-	return nil, a.m.Store.UpdateSettings(func(s *store.Settings) { *s = n })
+	return nil, a.m.Store.UpdateSettings(func(s *store.Settings) {
+		n.PasswordHash, n.SessionSecret, n.Helpers = s.PasswordHash, s.SessionSecret, s.Helpers
+		*s = n
+	})
 }
 
 func (a *api) inspect(w http.ResponseWriter, r *http.Request) (any, error) {

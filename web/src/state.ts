@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'preact/hooks'
-import type { Host, Line, Server } from './api'
+import type { Host, Line, Me, Server } from './api'
 
-type State = { servers: Server[] | null; host: Host | null; version: string; online: boolean }
+type State = { servers: Server[] | null; host: Host | null; version: string; me: Me | null; online: boolean }
 
-let state: State = { servers: null, host: null, version: '', online: true }
+let state: State = { servers: null, host: null, version: '', me: null, online: true }
 const watchers = new Set<() => void>()
 const lineWatchers = new Set<(id: string, line: Line) => void>()
 
@@ -21,6 +21,12 @@ export function useApp(): State {
     return () => void watchers.delete(w)
   }, [])
   return state
+}
+
+/** Whether the signed-in user may do something. Only the owner may do 'owner'. The manager checks this too. */
+export function useMay() {
+  const { me } = useApp()
+  return (right: string) => !!me && (me.owner || !!me.can?.includes(right))
 }
 
 export function onLine(fn: (id: string, line: Line) => void) {

@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks'
 import { act, type Server } from './api'
+import { useMay } from './state'
 import { attempt, Dialog, Field, Num, Switch, toast } from './ui'
 
 export function statusText(s: Server) {
@@ -42,11 +43,13 @@ function StopDialog({ server: s, restart, onClose }: { server: Server; restart: 
 /** The buttons that make sense for what the server is doing right now. */
 export function Actions({ server: s, compact }: { server: Server; compact?: boolean }) {
   const [dialog, setDialog] = useState<'stop' | 'restart' | null>(null)
+  const may = useMay()
   const run = (action: string, query = '') => attempt(() => act(s.id, action, query))
+  if (!may('power')) return null
   if (s.operation)
     return (
       <div class="actions">
-        {!['Starting', 'Backing up', 'Restoring'].includes(s.operation.name) && s.status !== 'stopping' && (
+        {(may('owner') ? !['Starting', 'Backing up', 'Restoring'].includes(s.operation.name) : ['Stopping', 'Restarting', 'Updating and restarting'].includes(s.operation.name)) && s.status !== 'stopping' && (
           <button onClick={() => run('cancel')}>Cancel</button>
         )}
       </div>
@@ -54,9 +57,11 @@ export function Actions({ server: s, compact }: { server: Server; compact?: bool
   return (
     <div class="actions">
       {!s.installed ? (
-        <button class="primary" onClick={() => run('install')}>
-          Install
-        </button>
+        may('owner') && (
+          <button class="primary" onClick={() => run('install')}>
+            Install
+          </button>
+        )
       ) : isUp(s) ? (
         <>
           <button onClick={() => setDialog('restart')}>Restart</button>
@@ -64,7 +69,7 @@ export function Actions({ server: s, compact }: { server: Server; compact?: bool
         </>
       ) : (
         <>
-          {!compact && (
+          {!compact && may('owner') && (
             <button onClick={() => run('install', '?validate=true').then((ok) => ok && toast('Checking the game files'))}>Update and verify</button>
           )}
           <button class="primary" onClick={() => run('start')}>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { get, post, put, type Settings } from '../api'
 import { useApp } from '../state'
+import { Helpers } from '../helpers'
 import { Webhooks } from '../webhooks'
 import { attempt, Field, Num, same, SaveBar, Secret, Section, Switch, Text } from '../ui'
 
@@ -43,7 +44,7 @@ function Password({ has, onDone }: { has: boolean; onDone: () => void }) {
 }
 
 export function SettingsPage() {
-  const { host, servers } = useApp()
+  const { host, servers, version } = useApp()
   const [saved, setSaved] = useState<Settings | null>(null)
   const [f, setF] = useState<Settings | null>(null)
   const [theme, setTheme] = useState(localStorage.getItem('theme') ?? '')
@@ -93,7 +94,21 @@ export function SettingsPage() {
         />
       </Section>
       <Section title="Updates">
-        <button onClick={() => attempt(() => post('/updates'), 'Finished checking for updates')}>Check for game and mod updates</button>
+        {host?.appUpdate && (
+          <p>
+            Version {host.appUpdate} of the manager is out.{' '}
+            <a href={host.appUrl} target="_blank" rel="noreferrer">
+              See what's new and download it
+            </a>
+          </p>
+        )}
+        <Switch
+          label="Tell me when a new version of the manager is out"
+          help={/^\d/.test(version) ? 'Asks GitHub twice a day.' : 'Asks GitHub twice a day. This is a development build, so it has no version to compare.'}
+          on={!f.appCheckOff}
+          onChange={(on) => set({ appCheckOff: !on })}
+        />
+        <button onClick={() => attempt(() => post('/updates'), 'Finished checking for updates')}>Check for updates now</button>
       </Section>
       <Section title="Appearance">
         <div class="choice" role="group" aria-label="Theme">
@@ -118,6 +133,7 @@ export function SettingsPage() {
         </div>
       </Section>
       <Password has={saved.hasPassword} onDone={load} />
+      <Helpers hasPassword={saved.hasPassword} />
       <Section title="Folders" note="Changes apply to new servers and files. Nothing is moved.">
         {([['serversDir', 'New servers'], ['backupDir', 'Backups'], ['clusterDir', 'Cluster transfers'], ['steamcmdDir', 'SteamCMD']] as const).map(([k, name]) => (
           <Field key={k} label={name} wide>

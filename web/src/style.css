@@ -359,6 +359,14 @@ pre { margin: 0; padding: 12px; border-radius: var(--radius); background: var(--
 .access li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .access li b, .access li small { display: block; }
 
+/* Players, setups and helpers */
+.on { color: var(--good); }
+dialog h3 { margin-top: 16px; }
+.visits { margin: 8px 0 14px; max-height: 220px; overflow-y: auto; }
+.visits li { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; font-variant-numeric: tabular-nums; }
+.setups .copy { margin: 4px 0; font-size: 13px; color: var(--muted); }
+aside .new { min-height: 32px; font-size: 13px; color: var(--good); text-decoration: underline; text-underline-offset: 3px; }
+
 /* Webhooks */
 .hook { padding: 16px 0 14px; border-top: 1px solid var(--line); }
 .hook .checks { margin-bottom: 12px; }

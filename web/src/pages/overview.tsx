@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Server } from '../api'
-import { useApp } from '../state'
+import { useApp, useMay } from '../state'
 import { isUp } from '../status'
 import { attempt, bytes, Link, toast } from '../ui'
 import { LogView } from './console'
@@ -54,6 +54,7 @@ function Chart({ label, points, format, max }: { label: string; points: { t: num
 
 export function Overview({ server: s }: { server: Server }) {
   const { host } = useApp()
+  const owner = useMay()('owner')
   const cores = host?.cores ?? 1
   const latest = host?.branches?.find((b) => b.name === (s.branch || 'public'))?.build
   const old = latest && s.build && !s.switchDue && latest !== s.build
@@ -87,20 +88,24 @@ export function Overview({ server: s }: { server: Server }) {
             {s.build || 'Unknown'} {old && <em>{latest} is available</em>}
           </dd>
         </div>
-        <div>
-          <dt>Mods</dt>
-          <dd>
-            <Link to={`/server/${s.id}/mods`}>{mods ? `${mods} active` : 'None'}</Link>
-          </dd>
-        </div>
-        <div>
-          <dt>Cluster</dt>
-          <dd>
-            <Link to="/clusters">{s.clusterId || 'None'}</Link>
-          </dd>
-        </div>
+        {owner && (
+          <>
+            <div>
+              <dt>Mods</dt>
+              <dd>
+                <Link to={`/server/${s.id}/mods`}>{mods ? `${mods} active` : 'None'}</Link>
+              </dd>
+            </div>
+            <div>
+              <dt>Cluster</dt>
+              <dd>
+                <Link to="/clusters">{s.clusterId || 'None'}</Link>
+              </dd>
+            </div>
+          </>
+        )}
       </dl>
-      <LogView server={s} short />
+      {owner && <LogView server={s} short />}
     </>
   )
 }

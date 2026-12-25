@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { act, get, put, type Entry, type Server } from '../api'
 import { groups, sectionOf, statColumns, statDefault, stats, type Rule } from '../rules'
-import { ask, attempt, SaveBar, Section } from '../ui'
+import { CopyDialog, Setups } from '../setups'
+import { useApp } from '../state'
+import { ask, attempt, same, SaveBar, Section, toast } from '../ui'
 
 type File = 'gus' | 'game'
 type Values = Record<string, string>
@@ -73,6 +75,8 @@ export function Rules({ server: s }: { server: Server }) {
   const [edits, setEdits] = useState<Record<string, string | undefined>>({})
   const [view, setView] = useState('Basics')
   const [find, setFind] = useState('')
+  const [copying, setCopying] = useState(false)
+  const others = (useApp().servers ?? []).length > 1
 
   const load = () =>
     attempt(async () => {
@@ -98,6 +102,17 @@ export function Rules({ server: s }: { server: Server }) {
     const next = { ...edits, [k]: v }
     if (v === saved[k]) delete next[k]
     setEdits(next)
+  }
+
+  const fill = (changes: [Rule, string | undefined][]) => {
+    const next = { ...edits }
+    for (const [r, v] of changes) {
+      const k = ruleSlot(r)
+      if (v === saved[k] || (saved[k] === undefined && v === r.def)) delete next[k]
+      else next[k] = v
+    }
+    setEdits(next)
+    toast(same(next, {}) ? 'Your settings already match this setup' : 'Filled in. Look it over, then save.')
   }
 
   const save = async () => {
@@ -136,11 +151,16 @@ export function Rules({ server: s }: { server: Server }) {
     <div class="split">
       <nav class="side" aria-label="Setting groups">
         <input type="search" placeholder="Find a setting" aria-label="Find a setting" value={find} disabled={raw} onInput={(e) => setFind(e.currentTarget.value)} />
-        {[...groups.map((g) => [g.name, g.name]), ['stats', 'Stats per level'], ['gus', files.gus], ['game', files.game]].map(([id, name]) => (
+        {[['setups', 'Ready-made setups'], ...groups.map((g) => [g.name, g.name]), ['stats', 'Stats per level'], ['gus', files.gus], ['game', files.game]].map(([id, name]) => (
           <button key={id} aria-current={!found && view === id ? 'page' : undefined} disabled={n > 0 && (id === 'gus' || id === 'game')} title={n > 0 && (id === 'gus' || id === 'game') ? 'Save or discard your changes first' : undefined} onClick={() => (setFind(''), setView(id))}>
             {name}
           </button>
         ))}
+        {others && (
+          <button class="import" disabled={n > 0} title={n > 0 ? 'Save or discard your changes first' : undefined} onClick={() => setCopying(true)}>
+            Copy to other servers
+          </button>
+        )}
         <button
           class="import"
           onClick={async () => {
@@ -171,6 +191,8 @@ export function Rules({ server: s }: { server: Server }) {
           <Section title={files[view as File]}>
             <Raw server={s} file={view as File} onSaved={load} />
           </Section>
+        ) : view === 'setups' ? (
+          <Setups server={s} unsaved={n > 0} onPick={fill} />
         ) : view === 'stats' ? (
           <Section title="Stats per level" note="How much each level adds, compared with the normal game.">
             <div class="scroll">
@@ -204,6 +226,7 @@ export function Rules({ server: s }: { server: Server }) {
         ) : (
           <Section title={view}>{list(groups.find((g) => g.name === view)!.rules)}</Section>
         )}
+        {copying && <CopyDialog server={s} onClose={() => setCopying(false)} />}
         {!raw && <SaveBar show={n > 0} note={`${n} unsaved change${n > 1 ? 's' : ''}`} onReset={() => setEdits({})} onSave={save} />}
       </div>
     </div>

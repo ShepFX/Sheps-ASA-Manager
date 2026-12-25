@@ -1,4 +1,17 @@
 export type Player = { name: string; id: string }
+export type Played = {
+  id: string
+  name: string
+  first?: string
+  last?: string
+  seconds: number
+  count: number
+  visits: { start: string; end: string }[]
+  banned: boolean
+  pending: boolean
+}
+export type Me = { owner: boolean; name: string; can: string[] | null }
+export type Helper = { id: string; name: string; can: string[]; servers: string[] }
 export type Mod = { id: number; enabled: boolean; passive: boolean; note?: string }
 export type Schedule = {
   id: string
@@ -72,6 +85,8 @@ export type Host = {
   address: string
   mapUrl: string
   mapError: string
+  appUpdate: string
+  appUrl: string
 }
 export type Line = { n: number; time: string; source: string; text: string }
 export type Entry = { section: string; key: string; value: string }
@@ -111,6 +126,7 @@ export type Settings = {
   webhooks: Webhook[]
   mapPort: number
   mapPublic: boolean
+  appCheckOff: boolean
   hasPassword: boolean
 }
 

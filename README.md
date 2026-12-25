@@ -6,7 +6,8 @@ Run ARK: Survival Ascended servers on Windows or Linux from your browser. It is 
 
 - **Servers**: downloads the ARK server from Steam for you, in the stable or the experimental (public test) version. Install, start, stop, update and watch several servers, with a live console.
 - **Admin panel**: message, kick, ban and promote players, set the time of day, replace wild creatures, and manage admins and the whitelist, all with buttons.
-- **Settings**: 130+ game settings with plain descriptions and search, plus direct editing of both INI files.
+- **Players**: see who has played, when and for how long, and ban or whitelist them even when they are offline.
+- **Settings**: 130+ game settings with plain descriptions and search, plus direct editing of both INI files. Start from a ready-made setup, or copy a server's setup to others.
 - **Clusters**: link servers so players can travel between maps with their characters, creatures and items. Chat can be shared too.
 - **Mods**: search CurseForge or paste mod IDs, set the load order, and restart when a mod updates.
 - **Creatures**: add creatures from other maps to a map, one at a time or all at once.
@@ -14,8 +15,11 @@ Run ARK: Survival Ascended servers on Windows or Linux from your browser. It is 
 - **Schedule**: restarts, updates, backups, world saves, messages, commands, dino wipes and timed boosts, with countdown warnings in chat.
 - **Safety**: backups with restore, and restart after a crash.
 - **Webhooks**: tell Discord, or any other web address, when a server starts, stops, crashes or updates, when players join, leave or chat, and more. Each webhook picks its own events and servers.
+- **Helpers**: give friends a login of their own that can only do what you allow, on the servers you choose.
 
 ![The admin panel](docs/admin.webp)
+
+![Everyone who has played on a server](docs/players.webp)
 
 ![The list of servers](docs/servers.webp)
 
@@ -77,6 +81,18 @@ Choose the version when you add a server, or later under **Server setup**. **Sta
 
 Under **Clusters**, pick the servers to link and what players can bring with them. Players then travel from an obelisk, a supply drop or a transmitter.
 
+## Ready-made setups
+
+**Game settings**, **Ready-made setups** has Relaxed PvE, Solo or a couple of players, Fast PvP and Standard ARK. A setup only fills in its settings, so you can look them over before you save. **Boosted weekend** doubles the main rates every weekend. **Copy to other servers** copies settings, mods, creatures, the schedule or the admin and whitelist to your other servers.
+
+## Player history
+
+The **Players** tab lists everyone who has joined while the manager was running. The history stays on your machine, and **Forget** deletes someone from it. A ban made while the server is off is sent when it starts, and is sent again if that player still gets in.
+
+## Helpers
+
+Under **Settings**, set a password for yourself and then add helpers. Each has a name, a password, a choice of servers and what they may do: start and stop, message and kick, ban and whitelist, or look after the world. Helpers never see passwords, settings, the console, backups or files. What they do is written in the server's log. They open the manager at the same address as you, so read [Opening it from another machine](#opening-it-from-another-machine) first.
+
 ## Creatures from other maps
 
 In a server's **Creatures** tab, pick creatures or add them all. They appear after a restart and once the wild creatures have been replaced, which the **Admin** tab can do. ARK doesn't say which creatures load on every map, so add a few and check them in game first.
@@ -110,6 +126,10 @@ Add them under **Settings**. For Discord, copy the address from the channel's se
 ```
 
 `event` is one of `start`, `stop`, `crash`, `update`, `backup`, `backup-failed`, `join`, `leave`, `chat`, `admin` or `test`. For `chat`, `text` is the message. A test has no server.
+
+## New versions of the manager
+
+The manager asks GitHub twice a day whether a newer release is out and shows a link when there is one. It never installs anything by itself. You can turn this off in **Settings**.
 
 ## Good to know
 

@@ -12,7 +12,8 @@ import './style.css'
 import { Asker, attempt, bytes, Field, Icon, Link, Secret, Text, Toasts } from './ui'
 import { statusText } from './status'
 
-function SignIn({ setup, done }: { setup: boolean; done: () => void }) {
+function SignIn({ setup, helpers, done }: { setup: boolean; helpers: boolean; done: () => void }) {
+  const [name, setName] = useState('')
   const [code, setCode] = useState('')
   const [password, setPassword] = useState('')
   return (
@@ -20,7 +21,7 @@ function SignIn({ setup, done }: { setup: boolean; done: () => void }) {
       class="signin"
       onSubmit={async (e) => {
         e.preventDefault()
-        if (await attempt(() => post(setup ? '/setup' : '/login', { code, password }))) done()
+        if (await attempt(() => post(setup ? '/setup' : '/login', setup ? { code, password } : { name, password }))) done()
       }}
     >
       <h1>Shep's ASA Manager</h1>
@@ -31,6 +32,11 @@ function SignIn({ setup, done }: { setup: boolean; done: () => void }) {
             <Text value={code} onChange={setCode} autofocus />
           </Field>
         </>
+      )}
+      {!setup && helpers && (
+        <Field label="Name" help="Leave this empty if you are the owner.">
+          <Text value={name} onChange={setName} autocomplete="username" />
+        </Field>
       )}
       <Field label={setup ? 'New password' : 'Password'}>
         <Secret value={password} onChange={setPassword} autofocus={!setup} autocomplete={setup ? 'new-password' : 'current-password'} />
@@ -49,7 +55,7 @@ const Meter = ({ label, value, text }: { label: string; value: number; text: str
 )
 
 function Shell() {
-  const { servers, host, online, version } = useApp()
+  const { servers, host, online, version, me } = useApp()
   const path = usePath()
   const [menu, setMenu] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -60,8 +66,8 @@ function Shell() {
   const server = servers?.find((s) => s.id === id)
   let page
   if (!servers) page = <p class="loading">Connecting</p>
-  else if (root === 'settings') page = <SettingsPage />
-  else if (root === 'clusters') page = <Clusters />
+  else if (root === 'settings' && me?.owner) page = <SettingsPage />
+  else if (root === 'clusters' && me?.owner) page = <Clusters />
   else if (root === 'server' && server) page = <ServerPage key={id} server={server} tab={tab || 'overview'} />
   else page = <Home onAdd={() => setAdding(true)} />
 
@@ -79,9 +85,11 @@ function Shell() {
           <Link to="/" current={!root}>
             <Icon name="home" /> All servers
           </Link>
-          <Link to="/clusters" current={root === 'clusters'}>
-            <Icon name="link" /> Clusters
-          </Link>
+          {me?.owner && (
+            <Link to="/clusters" current={root === 'clusters'}>
+              <Icon name="link" /> Clusters
+            </Link>
+          )}
           <ul>
             {servers?.map((s) => (
               <li key={s.id}>
@@ -97,9 +105,11 @@ function Shell() {
               </li>
             ))}
           </ul>
-          <button class="quiet" onClick={() => setAdding(true)}>
-            <Icon name="plus" /> Add a server
-          </button>
+          {me?.owner && (
+            <button class="quiet" onClick={() => setAdding(true)}>
+              <Icon name="plus" /> Add a server
+            </button>
+          )}
         </nav>
         <div class="foot">
           {host && (
@@ -109,9 +119,22 @@ function Shell() {
               <Meter label="Disk" value={1 - host.diskFree / host.diskTotal} text={`${bytes(host.diskFree)} free`} />
             </>
           )}
-          <Link to="/settings" current={root === 'settings'}>
-            <Icon name="gear" /> Settings
-          </Link>
+          {me?.owner ? (
+            <Link to="/settings" current={root === 'settings'}>
+              <Icon name="gear" /> Settings
+            </Link>
+          ) : (
+            me && (
+              <button class="quiet" onClick={async () => (await attempt(() => post('/logout'))) && dispatchEvent(new Event('signed-out'))}>
+                <Icon name="close" /> Sign out {me.name}
+              </button>
+            )
+          )}
+          {me?.owner && host?.appUpdate && (
+            <a class="new" href={host.appUrl} target="_blank" rel="noreferrer">
+              Version {host.appUpdate} is out
+            </a>
+          )}
           <small>{version === 'dev' ? 'Development build' : version}</small>
         </div>
       </aside>
@@ -125,8 +148,8 @@ function Shell() {
 }
 
 function App() {
-  const [state, setState] = useState('')
-  const check = () => attempt(async () => setState((await get<{ state: string }>('/session')).state))
+  const [state, setState] = useState<{ state: string; helpers: boolean } | null>(null)
+  const check = () => attempt(async () => setState(await get('/session')))
   useEffect(() => {
     check()
     addEventListener('signed-out', check)
@@ -134,7 +157,7 @@ function App() {
   }, [])
   return (
     <>
-      {state === 'ok' ? <Shell /> : state ? <SignIn setup={state === 'setup'} done={check} /> : null}
+      {state?.state === 'ok' ? <Shell /> : state ? <SignIn setup={state.state === 'setup'} helpers={state.helpers} done={check} /> : null}
       <Toasts />
       <Asker />
     </>
