@@ -21,10 +21,11 @@ Run ARK: Survival Ascended servers on Windows or Linux from your browser. It is 
 It works on a phone too:
 
 <p>
-  <img src="docs/phone-overview.webp" width="24%" alt="A server's overview on a phone">
-  <img src="docs/phone-creatures.webp" width="24%" alt="Adding creatures from other maps">
-  <img src="docs/phone-settings.webp" width="24%" alt="Game settings with descriptions">
-  <img src="docs/phone-clusters.webp" width="24%" alt="Linking servers in a cluster">
+  <img src="docs/phone-overview.webp" width="19%" alt="A server's overview on a phone">
+  <img src="docs/phone-map.webp" width="19%" alt="The player map on a phone">
+  <img src="docs/phone-creatures.webp" width="19%" alt="Adding creatures from other maps">
+  <img src="docs/phone-settings.webp" width="19%" alt="Game settings with descriptions">
+  <img src="docs/phone-clusters.webp" width="19%" alt="Linking servers in a cluster">
 </p>
 
 ## Status
