@@ -1,0 +1,6 @@
+node_modules/
+/web/dist/*
+!/web/dist/.gitkeep
+/bin/
+/sheps-asa-manager
+*.exe

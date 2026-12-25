@@ -1,0 +1,17 @@
+{
+  "name": "sheps-asa-manager-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "preact": "^11.3.0"
+  }
+}

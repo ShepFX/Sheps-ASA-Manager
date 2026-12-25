@@ -1,0 +1,66 @@
+# Shep's ASA Manager
+
+Run ARK: Survival Ascended servers on Windows or Linux from your browser. It is one small program with nothing else to install on Windows.
+
+- **Servers**: install, start, stop, update and watch several servers, with a live console and player list.
+- **Settings**: 130+ game settings with plain descriptions and search, plus direct editing of both INI files.
+- **Clusters**: link servers so players can travel between maps with their characters, creatures and items. Chat can be shared too.
+- **Mods**: search CurseForge or paste mod IDs, set the load order, and restart when a mod updates.
+- **Creatures**: add creatures from other maps to a map, one at a time or all at once.
+- **Schedule**: restarts, updates, backups, world saves, messages, commands, dino wipes and timed boosts, with countdown warnings in chat.
+- **Safety**: backups with restore, restart after a crash, and Discord messages.
+
+## Status
+
+This is an early version. Everything above was built and tested against a stand-in for the game server, not the real one. Try it on a test server and keep a copy of any save you care about.
+
+## Windows
+
+1. Download `sheps-asa-manager.exe` from Releases and run it. Your browser opens at `http://localhost:8470`.
+2. Choose **Add a server**, pick a map, then **Install**. The game server is a large download.
+3. Forward the server's game port (UDP 7777 by default) on your router so people outside your network can join.
+
+## Linux
+
+ARK has no Linux server, so the manager runs the Windows one through [GE-Proton](https://github.com/GloriousEggroll/proton-ge-custom), which it downloads and sets up itself. You need a 64-bit x86 machine and two packages:
+
+```sh
+sudo apt install lib32gcc-s1 xvfb     # Debian, Ubuntu
+chmod +x sheps-asa-manager-linux
+./sheps-asa-manager-linux
+```
+
+`xvfb` is only needed when the machine has no display. BattlEye does not work through Proton, so leave it off.
+
+To run it as a service, put the program in `/opt/sheps-asa-manager`, create a user called `ark`, copy [`deploy/sheps-asa-manager.service`](deploy/sheps-asa-manager.service) to `/etc/systemd/system/`, then run `sudo systemctl enable --now sheps-asa-manager`.
+
+## Opening it from another machine
+
+By default the manager only answers the machine it runs on. To reach it from your network:
+
+```sh
+sheps-asa-manager -listen 0.0.0.0:8470
+```
+
+The first visit asks you to choose a password, using the setup code printed in the log. Traffic is plain HTTP, so use a VPN or an HTTPS proxy rather than opening the port to the internet.
+
+## Mod search
+
+CurseForge requires each person to use their own API key. Get one free from the [CurseForge console](https://console.curseforge.com/) and paste it in **Settings**. Without a key you can still add mods by ID.
+
+## Good to know
+
+- Closing the manager does not stop your game servers. They are picked up again the next time it starts.
+- Game settings are changed in the manager and written to the game when a server starts. Use **Import from game folder** to bring in files you edited by hand.
+- Everything is stored in `%LOCALAPPDATA%\ShepsASAManager` on Windows and `~/.local/share/sheps-asa-manager` on Linux. Use `-data` for another folder.
+
+## Building
+
+Needs Go 1.27 and Node 22.
+
+```sh
+cd web && npm ci && npm run build && cd ..
+go build .
+```
+
+`test/fakeark` is a stand-in for the game server, for trying the manager without the full download.

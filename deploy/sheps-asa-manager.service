@@ -1,0 +1,14 @@
+[Unit]
+Description=Shep's ASA Manager
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ark
+ExecStart=/opt/sheps-asa-manager/sheps-asa-manager-linux -no-browser -listen 0.0.0.0:8470
+Restart=on-failure
+# Stop only the manager. Game servers keep running and are picked up again when it starts.
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target

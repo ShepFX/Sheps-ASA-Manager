@@ -1,0 +1,51 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Build the interface
+        working-directory: web
+        run: npm ci && npm run build
+      - name: Check
+        run: |
+          go vet ./...
+          GOOS=windows go vet ./...
+          go test ./...
+      - name: Build programs
+        env:
+          CGO_ENABLED: 0
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          [ "$GITHUB_REF_TYPE" = tag ] || version="dev-${GITHUB_SHA::7}"
+          flags="-s -w -X main.version=$version"
+          GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "$flags" -o bin/sheps-asa-manager.exe .
+          GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "$flags" -o bin/sheps-asa-manager-linux .
+          cp deploy/sheps-asa-manager.service bin/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sheps-asa-manager
+          path: bin/
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" bin/* --title "$GITHUB_REF_NAME" --generate-notes
