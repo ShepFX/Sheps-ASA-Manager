@@ -45,7 +45,12 @@ This is an early version. Try it on a test server and keep a copy of any save yo
 
 ## Download
 
-Every change to the code is built for Windows and Linux. Until the first release is out, open the newest successful run under [Actions](https://github.com/ShepFX/sheps-asa-manager/actions/workflows/build.yml), signed in to GitHub, and download **sheps-asa-manager** at the bottom of the page. The zip holds both programs. Later versions will be under [Releases](https://github.com/ShepFX/sheps-asa-manager/releases).
+Get the newest version from [Releases](https://github.com/ShepFX/sheps-asa-manager/releases/latest):
+
+- **Windows**: `sheps-asa-manager.exe`
+- **Linux**: `sheps-asa-manager-linux`, and `sheps-asa-manager.service` if you want to run it as a service
+
+There is nothing to install. The programs aren't signed, so Windows may say it protected your PC. If you downloaded the program from the page above, choose **More info**, then **Run anyway**.
 
 ## Windows
 
