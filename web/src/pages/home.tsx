@@ -1,17 +1,8 @@
 import { mapOf } from '../catalog'
+import { Tile } from '../picture'
 import { useApp, useMay } from '../state'
 import { Actions, Progress, statusText } from '../status'
 import { bytes, Empty, Link, uptime } from '../ui'
-
-export function MapTile({ map }: { map: string }) {
-  const m = mapOf(map)
-  const letters = m.name.replace(/^The /, '').split(/\s+/).map((w) => w[0]).join('').slice(0, 2)
-  return (
-    <span class="tile" style={{ '--tint': m.tint }} aria-hidden="true">
-      {letters.length > 1 ? letters : m.name.replace(/^The /, '').slice(0, 2)}
-    </span>
-  )
-}
 
 export function Home({ onAdd }: { onAdd: () => void }) {
   const servers = useApp().servers ?? []
@@ -54,7 +45,7 @@ export function Home({ onAdd }: { onAdd: () => void }) {
           return (
             <li key={s.id}>
               <Link to={'/server/' + s.id} class="who">
-                <MapTile map={s.map} />
+                <Tile server={s} />
                 <span>
                   <b>{s.name}</b>
                   <small>{mapOf(s.map).name}</small>

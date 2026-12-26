@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { act, call, get, put, type Config, type Server } from '../api'
 import { flags, maps, platforms } from '../catalog'
+import { PicturePicker } from '../picture'
 import { useApp } from '../state'
 import { isUp } from '../status'
 import { VersionPicker } from '../version'
@@ -54,6 +55,7 @@ export function Setup({ server: s }: { server: Server }) {
   return (
     <>
       <Section title="Identity">
+        <PicturePicker server={s} />
         <div class="fields">
           <Field label="Name in this app">
             <Text value={f.name} onChange={(name) => set({ name })} />

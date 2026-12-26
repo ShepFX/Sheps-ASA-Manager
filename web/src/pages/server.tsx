@@ -1,6 +1,7 @@
 import { useEffect } from 'preact/hooks'
 import { act, type Server } from '../api'
 import { mapOf } from '../catalog'
+import { Tile } from '../picture'
 import { useMay } from '../state'
 import { Actions, isUp, Progress, statusText } from '../status'
 import { attempt, Link, uptime } from '../ui'
@@ -8,7 +9,6 @@ import { versionName } from '../version'
 import { Admin } from './admin'
 import { Backups } from './backups'
 import { Console } from './console'
-import { MapTile } from './home'
 import { Creatures } from './creatures'
 import { MapTab } from './map'
 import { Mods } from './mods'
@@ -44,7 +44,14 @@ export function ServerPage({ server: s, tab }: { server: Server; tab: string }) 
   return (
     <>
       <div class="page-head server">
-        <MapTile map={s.map} />
+        {may('owner') ? (
+          <Link to={`/server/${s.id}/setup`} class="edit-picture">
+            <Tile server={s} />
+            <span class="hidden">Change picture</span>
+          </Link>
+        ) : (
+          <Tile server={s} />
+        )}
         <div>
           <h1>{s.name}</h1>
           <p class={'state ' + s.status}>

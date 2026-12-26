@@ -60,6 +60,7 @@ export type Config = {
 }
 export type Status = 'stopped' | 'starting' | 'running' | 'stopping' | 'crashed'
 export type Server = Config & {
+  picture: string
   status: Status
   operation: { name: string; detail: string; percent: number } | null
   error: string
@@ -130,13 +131,17 @@ export type Settings = {
   hasPassword: boolean
 }
 
-export async function call<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
+export const call = <T = unknown,>(method: string, path: string, body?: unknown) =>
+  send<T>(method, path, body === undefined ? undefined : JSON.stringify(body), 'application/json')
+export const upload = (path: string, file: Blob) => send('PUT', path, file, file.type)
+
+async function send<T>(method: string, path: string, body: BodyInit | undefined, type: string): Promise<T> {
   let res: Response
   try {
     res = await fetch('/api' + path, {
       method,
-      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: body === undefined ? {} : { 'Content-Type': type },
+      body,
     })
   } catch {
     throw new Error("Can't reach the manager. Check that it is still running.")

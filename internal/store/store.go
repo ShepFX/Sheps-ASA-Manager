@@ -93,6 +93,7 @@ type Helper struct {
 type Server struct {
 	ID             string     `json:"id"`
 	Name           string     `json:"name"`
+	Picture        string     `json:"picture"` // changes with the server's own picture; empty when it has none
 	InstallDir     string     `json:"installDir"`
 	Branch         string     `json:"branch"` // Steam branch; empty means the normal release
 	Map            string     `json:"map"`

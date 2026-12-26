@@ -138,6 +138,7 @@ The manager asks GitHub twice a day whether a newer release is out and shows a l
 ## Good to know
 
 - Changes to admins and the whitelist apply after the server restarts. Bans work straight away.
+- Each server can have its own picture in this app, chosen under **Server setup**. Without one it shows letters from its map's name.
 - Closing the manager does not stop your game servers. They are picked up again the next time it starts.
 - Game settings are changed in the manager and written to the game when a server starts. Use **Import from game folder** to bring in files you edited by hand.
 - Everything is stored in `%LOCALAPPDATA%\ShepsASAManager` on Windows and `~/.local/share/sheps-asa-manager` on Linux. Use `-data` for another folder.

@@ -376,11 +376,13 @@ func (m *Manager) Update(id string, change func(*store.Server) error) error {
 	others := m.Store.Servers()
 	st := i.getStatus()
 	err = m.Store.UpdateServer(id, func(s *store.Server) error {
+		picture := s.Picture
 		pid, created, started, hash := s.PID, s.PIDCreated, s.StartedAt, s.LaunchHash
 		if err := change(s); err != nil {
 			return err
 		}
 		s.ID, s.PID, s.PIDCreated, s.StartedAt, s.LaunchHash = id, pid, created, started, hash
+		s.Picture = picture
 		if s.InstallDir != old.InstallDir && st != Stopped && st != Crashed {
 			return errors.New("Stop the server before changing its install folder")
 		}
@@ -429,6 +431,7 @@ func (m *Manager) Remove(id string, files bool) error {
 	delete(m.inst, id)
 	m.mu.Unlock()
 	os.Remove(m.historyPath(id))
+	os.Remove(m.PicturePath(id))
 	m.hub.send(Event{"removed", id, nil})
 	return nil
 }

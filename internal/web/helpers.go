@@ -94,7 +94,7 @@ func (u *user) view(v *manager.View) *manager.View {
 	}
 	s := v.Server
 	c := *v
-	c.Server = &store.Server{ID: s.ID, Name: s.Name, Map: s.Map, SessionName: s.SessionName, Port: s.Port,
+	c.Server = &store.Server{ID: s.ID, Name: s.Name, Map: s.Map, Picture: s.Picture, SessionName: s.SessionName, Port: s.Port,
 		MaxPlayers: s.MaxPlayers, WarnMinutes: s.WarnMinutes, Branch: s.Branch, StartedAt: s.StartedAt}
 	c.ModsDue = []int{}
 	if c.Error != "" {

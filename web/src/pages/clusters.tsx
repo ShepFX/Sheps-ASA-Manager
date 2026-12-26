@@ -4,7 +4,7 @@ import { mapOf } from '../catalog'
 import { useApp } from '../state'
 import { isUp, statusText } from '../status'
 import { ask, attempt, Dialog, Empty, Field, Link, Section, Switch, Text } from '../ui'
-import { MapTile } from './home'
+import { Tile } from '../picture'
 
 const cargo = [
   { id: 'Survivors', name: 'Characters' },
@@ -104,7 +104,7 @@ function ClusterView({ id, members, onEdit }: { id: string; members: Server[]; o
       <ul class="rows">
         {members.map((s) => (
           <li key={s.id}>
-            <MapTile map={s.map} />
+            <Tile server={s} />
             <span>
               <Link to={'/server/' + s.id}>{s.name}</Link>
               <small>{mapOf(s.map).name}</small>

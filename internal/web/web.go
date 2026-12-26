@@ -126,6 +126,11 @@ func Handler(m *manager.Manager, ui fs.FS, version, setupCode string) http.Handl
 	on("DELETE /api/servers/{id}", func(_ http.ResponseWriter, r *http.Request) (any, error) {
 		return nil, m.Remove(r.PathValue("id"), r.URL.Query().Get("files") == "true")
 	})
+	mux.HandleFunc("GET /api/servers/{id}/picture", a.serverPicture)
+	on("PUT /api/servers/{id}/picture", a.setPicture)
+	on("DELETE /api/servers/{id}/picture", func(_ http.ResponseWriter, r *http.Request) (any, error) {
+		return nil, m.SetPicture(r.PathValue("id"), nil)
+	})
 	help("POST /api/servers/{id}/do/{action}", a.power, canPower)
 	on("GET /api/servers/{id}/log", func(_ http.ResponseWriter, r *http.Request) (any, error) {
 		return m.Log(r.PathValue("id")), nil
@@ -467,6 +472,7 @@ func (a *api) create(w http.ResponseWriter, r *http.Request) (any, error) {
 		return nil, err
 	}
 	s.ID, s.PID, s.PIDCreated, s.LaunchHash, s.StartedAt = id, 0, 0, "", time.Time{}
+	s.Picture = ""
 	// The form was filled in with an earlier set of defaults; its folder belongs to that ID.
 	if s.InstallDir == "" || !manager.Installed(s.InstallDir) && filepath.Dir(s.InstallDir) == filepath.Dir(managed) {
 		s.InstallDir = managed
