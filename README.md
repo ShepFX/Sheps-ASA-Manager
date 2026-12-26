@@ -39,9 +39,9 @@ It works on a phone too:
 
 This is an early version. Try it on a test server and keep a copy of any save you care about.
 
-**Worked with a real ARK server** on Windows 11 (ARK 104.13, 25 December 2026): installing and checking the game through Steam, starting, restarting, stopping with a save and a backup, picking up a running server after the manager is reopened, restarting after a crash, chat, saving the world, replacing wild creatures, bans, including for someone offline or while the server is off, and loading the player map's mod, which reports to the manager. All 35 creatures the picker offers turned up in The Island's save file after the wild creatures were replaced, though nobody has looked for them in the game yet.
+**Worked with a real ARK server** on Windows 11 (ARK 104.13, 25 and 26 December 2026): installing and checking the game through Steam, starting, restarting, stopping with a save and a backup, picking up a running server after the manager is reopened, restarting after a crash, chat, saving the world, replacing wild creatures, bans, including for someone offline or while the server is off, and, with a player in the game, the player list and history, kicking and joining again, and live positions on the player map, which move about every 20 seconds. All 35 creatures the picker offers turned up in The Island's save file after the wild creatures were replaced, though nobody has looked for them in the game yet.
 
-**Not tried on a real server yet**: anything that needs a player online, which is the player list and history, kicking, admins and the whitelist taking effect, and positions on the map. Also restoring backups, clusters, the schedule, webhooks, helpers, the experimental version, mod search, adding creatures to maps other than The Island, and running the real server on Linux. These were only tested with a stand-in for the game server.
+**Not tried on a real server yet**: the whitelist and **Always let in** taking effect, and admins being added or removed while the server runs. An admin list served the way the manager now does it gave a player their rights in game, but the manager's own list hasn't been tried there. Also restoring backups, clusters, the schedule, webhooks, helpers, the experimental version, mod search, adding creatures to maps other than The Island, and running the real server on Linux. These were only tested with a stand-in for the game server.
 
 ## Download
 
@@ -137,7 +137,9 @@ The manager asks GitHub twice a day whether a newer release is out and shows a l
 
 ## Good to know
 
-- Changes to admins and the whitelist apply after the server restarts. Bans work straight away.
+- Bans work straight away. The whitelist and **Always let in** apply after the server restarts.
+- The game fetches its admins from the manager about 45 seconds after it starts and every 10 minutes after that, so keep the manager open while you change them. If someone's rights are missing, `enablecheats` followed by the admin password in the game's console works without the manager.
+- If you had your own `AdminListURL`, it is used until you add an admin in the manager.
 - Each server can have its own picture in this app, chosen under **Server setup**. Without one it shows letters from its map's name.
 - Closing the manager does not stop your game servers. They are picked up again the next time it starts.
 - Game settings are changed in the manager and written to the game when a server starts. Use **Import from game folder** to bring in files you edited by hand.

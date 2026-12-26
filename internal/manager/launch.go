@@ -272,6 +272,9 @@ func (m *Manager) render(s *store.Server) (gus, game *ini.File, err error) {
 	if hasBoosts(s) {
 		gus.Set("ServerSettings", "CustomDynamicConfigUrl", `"`+m.BaseURL+"/dynamic/"+s.ID+`.ini"`)
 	}
+	if err = m.setAdminList(s.ID, gus); err != nil {
+		return
+	}
 	if s.PlayerMap {
 		gus.Set(mapSection, "WebsiteURL", `"http://127.0.0.1:`+strconv.Itoa(m.Store.Settings().MapPort)+`"`)
 		gus.Set(mapSection, "ServerID", s.ID)

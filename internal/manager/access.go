@@ -8,10 +8,12 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/ShepFX/sheps-asa-manager/internal/ini"
 	"github.com/ShepFX/sheps-asa-manager/internal/store"
 )
 
-// The game reads these lists of player IDs, one per line, when it starts.
+// Lists of player IDs, one per line. The game reads the join lists when it starts, and
+// fetches the admins from the manager while it runs.
 var accessFiles = map[string]func(*store.Server) string{
 	"admins":   func(s *store.Server) string { return filepath.Join(savedDir(s), "AllowedCheaterAccountIDs.txt") },
 	"allowed":  func(s *store.Server) string { return filepath.Join(binDir(s), "PlayersExclusiveJoinList.txt") },
@@ -103,4 +105,36 @@ func (m *Manager) editAccess(id, list string, change func([]string) []string) er
 		return err
 	}
 	return os.Rename(p+".tmp", p)
+}
+
+// adminPath is where the game fetches a server's admins. It doesn't read them from the file.
+const adminPath = "/admins/"
+
+// AdminList is the list of admins in the form the game fetches it.
+func (m *Manager) AdminList(id string) (string, error) {
+	lists, err := m.AccessLists(id)
+	if err != nil {
+		return "", err
+	}
+	out := ""
+	for _, p := range lists["admins"] {
+		if playerIDRE.MatchString(p) {
+			out += p + "\r\n"
+		}
+	}
+	return out, nil
+}
+
+// setAdminList points the game at the manager's list. An address of someone's own stays
+// for as long as no admins are chosen in the manager.
+func (m *Manager) setAdminList(id string, gus *ini.File) error {
+	list, err := m.AdminList(id)
+	if err != nil {
+		return err
+	}
+	own, _ := gus.Get("ServerSettings", "AdminListURL")
+	if own = strings.Trim(own, `" `); list != "" || own == "" || strings.Contains(own, adminPath) {
+		gus.Set("ServerSettings", "AdminListURL", `"`+m.BaseURL+adminPath+id+`.txt"`)
+	}
+	return nil
 }

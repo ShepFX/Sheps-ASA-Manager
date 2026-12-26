@@ -241,6 +241,25 @@ func Handler(m *manager.Manager, ui fs.FS, version, setupCode string) http.Handl
 		w.Write([]byte(text))
 	})
 
+	// The game fetches its admins here, with HEAD and then GET, and can't sign in either.
+	// The server's random ID in the address is what keeps the list private.
+	mux.HandleFunc("GET /admins/{file}", func(w http.ResponseWriter, r *http.Request) {
+		id, ok := strings.CutSuffix(r.PathValue("file"), ".txt")
+		if !ok || m.Store.Server(id) == nil {
+			http.NotFound(w, r)
+			return
+		}
+		text, err := m.AdminList(id)
+		if err != nil {
+			fail(w, http.StatusInternalServerError, err) // an empty list would take everyone's rights away
+			return
+		}
+		w.Header().Set("Content-Type", "text/plain")
+		w.Header().Set("Content-Length", strconv.Itoa(len(text)))
+		w.Header().Set("Cache-Control", "no-store")
+		w.Write([]byte(text))
+	})
+
 	files := http.FileServerFS(ui)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/assets/") {

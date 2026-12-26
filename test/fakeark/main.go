@@ -112,12 +112,35 @@ func main() {
 	if site := find(`WebsiteURL="?([^"\r\n]*)`, string(ini)); site != "" && strings.Contains(args, "1878739") {
 		go report(site+"/api/mod?server="+find(`ServerID=(.*)`, string(ini)), find(`ServerSecret=(.*)`, string(ini)), world, saved)
 	}
+	if url := find(`AdminListURL="?([^"\r\n]*)`, string(ini)); url != "" {
+		go admins(url)
+	}
 	for {
 		c, err := ln.Accept()
 		if err != nil {
 			return
 		}
 		go serve(c, password, run)
+	}
+}
+
+// admins fetches the admin list the way the game does, only more often.
+func admins(url string) {
+	for ; ; time.Sleep(10 * time.Second) {
+		head, err := http.Head(url)
+		if err != nil {
+			logf("Admin list failed: %v", err)
+			continue
+		}
+		head.Body.Close()
+		res, err := http.Get(url)
+		if err != nil {
+			logf("Admin list failed: %v", err)
+			continue
+		}
+		b, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		logf("Admin list %s then %s: %q", head.Status, res.Status, b)
 	}
 }
 

@@ -236,6 +236,11 @@ func mapView(s *store.Server, running bool, online []rcon.Player, p positions, n
 		names[strings.ToLower(o.ID)] = o.Name
 	}
 	for _, at := range p.players {
+		// The mod reports every 20 seconds or so, so it can still hold someone who just left.
+		name, here := names[at.id]
+		if !here {
+			continue
+		}
 		n := 0
 		for k, l := range layers {
 			if at.z >= l.above {
@@ -248,10 +253,6 @@ func mapView(s *store.Server, running bool, online []rcon.Player, p positions, n
 		}
 		x := (at.x - area.minX) / (area.maxX - area.minX)
 		y := (at.y - area.minY) / (area.maxY - area.minY)
-		name := names[at.id]
-		if name == "" {
-			name = "Joining"
-		}
 		tenth := func(f float64) float64 { return math.Round(f*1000) / 10 }
 		v.Players = append(v.Players, MapPlayer{name, n, x, y, tenth(y), tenth(x)})
 	}

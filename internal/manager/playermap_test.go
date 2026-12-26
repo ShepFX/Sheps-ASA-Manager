@@ -47,11 +47,8 @@ func TestMapView(t *testing.T) {
 	}
 	s := &store.Server{Map: "TheIsland_WP"}
 	v := mapView(s, true, online, report("K|s~V|1|TheIsland_WP~P|abc|123456|X=0.0 Y=-171450.0 Z=10.0~P|def||X=1.0 Y=2.0 Z=3.0~"), now)
-	if len(v.Players) != 2 || v.Players[0].Name != "Anna" || v.Players[0].Lat != 25 || v.Players[0].Lon != 50 || v.Age != 5 {
+	if len(v.Players) != 1 || v.Players[0].Name != "Anna" || v.Players[0].Lat != 25 || v.Players[0].Lon != 50 || v.Age != 5 {
 		t.Fatalf("%+v", v)
-	}
-	if v.Players[1].Name != "Joining" {
-		t.Errorf("unknown player is called %q", v.Players[1].Name)
 	}
 
 	s.Map = "Genesis_WP"

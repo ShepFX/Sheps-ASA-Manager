@@ -22,8 +22,8 @@ function Person({ server: s, person: p, online, lists, reload, onClose }: { serv
   const may = useMay()
   const name = p.name || p.id
   const put = async (list: keyof Lists, on: boolean) => {
-    if (list === 'admins' && on && !(await ask({ title: `Make ${name} an admin?`, body: 'They can use every admin command in game, without the password.', action: 'Make admin' }))) return
-    if (await attempt(() => post(`/servers/${s.id}/access/${list}`, { player: p.id, on }), 'Saved. It applies after a restart.')) reload()
+    if (list === 'admins' && on && !(await ask({ title: `Make ${name} an admin?`, body: 'They can use every admin command in game, without the password. The server picks this up within about 10 minutes.', action: 'Make admin' }))) return
+    if (await attempt(() => post(`/servers/${s.id}/access/${list}`, { player: p.id, on }), list === 'admins' ? 'Saved. The server picks it up within about 10 minutes.' : 'Saved. It applies after a restart.')) reload()
   }
   return (
     <Dialog title={name} onClose={onClose}>

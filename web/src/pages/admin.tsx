@@ -5,7 +5,7 @@ import { ask, attempt, Icon, Section } from '../ui'
 import { ban, type Lists } from './players'
 
 const all: { id: keyof Lists; name: string; help: string }[] = [
-  { id: 'admins', name: 'Admins', help: 'Get admin commands in game without typing the password.' },
+  { id: 'admins', name: 'Admins', help: 'Get admin commands in game without typing the password. A running server checks for changes about every 10 minutes, as long as this app is open.' },
   { id: 'allowed', name: 'Whitelist', help: 'The only people who can join while "Whitelist only" is on in Server setup.' },
   { id: 'priority', name: 'Always let in', help: 'Can join even when the server is full.' },
 ]
@@ -78,9 +78,9 @@ export function Admin({ server: s }: { server: Server }) {
                       onClick={async () =>
                         (await ask({
                           title: `Make ${p.name} an admin?`,
-                          body: 'They can use every admin command in game, without the password, after the next restart.',
+                          body: 'They can use every admin command in game, without the password. The server picks this up within about 10 minutes.',
                           action: 'Make admin',
-                        })) && change('admins', p.id, true, `${p.name} is an admin after the next restart`)
+                        })) && change('admins', p.id, true, `${p.name} was added to the admins`)
                       }
                     >
                       Make admin
@@ -156,7 +156,7 @@ export function Admin({ server: s }: { server: Server }) {
         </Section>
       )}
       {may('ban') && (
-        <Section title="Access" note="The game reads these lists when it starts, so changes apply after a restart. Bans work straight away.">
+        <Section title="Access" note="Bans work straight away. The whitelist and always let in apply after a restart.">
           <div class="row wrap">
             <input type="text" class="mono" aria-label="Player ID" placeholder="Player ID, 0002abc..." value={id} onInput={(e) => setId(e.currentTarget.value.trim())} />
             {lists.map((l) => (
