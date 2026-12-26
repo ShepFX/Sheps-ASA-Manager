@@ -154,6 +154,12 @@ export function SettingsPage() {
           <Switch label="Use WineD3D and DirectX 11" help="Try this if the server closes straight after starting on a machine without a graphics card." on={f.wineD3D} onChange={(wineD3D) => set({ wineD3D })} />
         </Section>
       )}
+      <p class="help">
+        Shep's ASA Manager is free to use, change and share.{' '}
+        <a href="/licences.txt" target="_blank" rel="noreferrer">
+          Licences
+        </a>
+      </p>
       <SaveBar show={!same(f, saved)} onReset={() => setF(saved)} onSave={async () => (await attempt(() => put('/settings', f), 'Settings saved')) && load()} />
     </>
   )

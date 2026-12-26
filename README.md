@@ -160,3 +160,9 @@ go build .
 ```
 
 `test/fakeark` is a stand-in for the game server, for trying the manager without the full download.
+
+## Licence
+
+[MIT](LICENSE): use, change and share it, as long as you keep the copyright notice. The programs include other people's work, listed with its licences in [`licences.txt`](web/public/licences.txt) and under **Settings**. Update that file when you add or update a dependency.
+
+ARK and its map pictures belong to Studio Wildcard and aren't covered by this licence. This is a fan project with no connection to Studio Wildcard.
